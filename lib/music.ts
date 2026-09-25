@@ -38,8 +38,13 @@ export function sanitizeEmbedUrl(input: string): string | null {
   const trimmed = input.trim();
   if (!trimmed) return null;
 
-  // Handle YouTube watch link: https://www.youtube.com/watch?v=VIDEO_ID
-  const ytWatchMatch = trimmed.match(/(?:youtube\.com\/(?:watch\?v=|embed\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
+  // If already a full embed iframe src, preserve it
+  if (trimmed.startsWith('https://www.youtube.com/embed/') || trimmed.startsWith('https://open.spotify.com/embed/')) {
+    return trimmed;
+  }
+
+  // Handle YouTube watch link: https://www.youtube.com/watch?v=VIDEO_ID or youtu.be/VIDEO_ID
+  const ytWatchMatch = trimmed.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
   if (ytWatchMatch && ytWatchMatch[1]) {
     return `https://www.youtube.com/embed/${ytWatchMatch[1]}?autoplay=1`;
   }
@@ -48,11 +53,6 @@ export function sanitizeEmbedUrl(input: string): string | null {
   const spotifyMatch = trimmed.match(/open\.spotify\.com\/(track|album|playlist)\/([a-zA-Z0-9]+)/);
   if (spotifyMatch) {
     return `https://open.spotify.com/embed/${spotifyMatch[1]}/${spotifyMatch[2]}?utm_source=generator&theme=0`;
-  }
-
-  // If already an embed iframe src
-  if (trimmed.startsWith('https://www.youtube.com/embed/') || trimmed.startsWith('https://open.spotify.com/embed/')) {
-    return trimmed;
   }
 
   return null;

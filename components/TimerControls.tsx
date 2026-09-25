@@ -43,7 +43,7 @@ export const TimerControls: React.FC = () => {
             const link = document.createElement('link');
             link.rel = 'stylesheet';
             link.type = styleSheet.type;
-            link.media = styleSheet.media;
+            link.media = styleSheet.media.mediaText;
             link.href = (styleSheet as any).href;
             pipWin.document.head.appendChild(link);
           }

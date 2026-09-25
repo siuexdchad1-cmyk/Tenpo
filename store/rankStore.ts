@@ -12,7 +12,6 @@ import {
   calculateTierAndDivision,
   evaluateLazyDayRollover,
   calculateStudyRpGains,
-  isSessionQualified,
 } from '../lib/rank';
 
 interface RankStoreState extends RankStateData {

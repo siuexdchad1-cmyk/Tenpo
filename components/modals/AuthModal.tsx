@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import { Modal } from '../ui/Modal';
 import { useAuthStore } from '../../store/authStore';
 import { isSupabaseConfigured } from '../../lib/supabaseClient';
-import { User, LogIn, LogOut, RefreshCw, CloudCheck, AlertCircle } from 'lucide-react';
+import { User, LogIn, LogOut, RefreshCw, AlertCircle } from 'lucide-react';
 
 interface AuthModalProps {
   isOpen: boolean;

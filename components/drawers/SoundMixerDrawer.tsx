@@ -17,6 +17,7 @@ import {
   ExternalLink,
   ChevronDown,
   ChevronUp,
+  LucideIcon,
 } from 'lucide-react';
 
 interface SoundMixerDrawerProps {
@@ -28,7 +29,7 @@ const AMBIENT_DEFINITIONS: {
   id: AmbientTrackId;
   name: string;
   desc: string;
-  icon: React.ComponentType<{ size: number; className?: string }>;
+  icon: LucideIcon;
 }[] = [
   { id: 'rain', name: 'Gentle Rain', desc: 'Soft rainfall & gentle droplets', icon: CloudRain },
   { id: 'fireplace', name: 'Cozy Hearth', desc: 'Warm crackling fireplace', icon: Flame },
