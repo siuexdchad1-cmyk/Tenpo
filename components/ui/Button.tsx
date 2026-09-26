@@ -14,9 +14,9 @@ export const Button: React.FC<ButtonProps> = ({
   ...props
 }) => {
   const sizeStyles = {
-    sm: 'min-h-[36px] px-3.5 py-1.5 text-xs rounded-xl gap-1.5',
+    sm: 'min-h-[36px] px-3.5 py-1.5 text-xs rounded-xl gap-1.5 font-medium',
     md: 'min-h-[40px] px-4 py-2 text-sm rounded-xl gap-2 font-medium',
-    lg: 'min-h-[48px] px-6 py-3 text-base rounded-2xl gap-2.5 font-semibold',
+    lg: 'min-h-[48px] px-6 py-3 text-base rounded-2xl gap-2.5 font-medium',
     icon: 'h-10 w-10 p-2.5 rounded-xl aspect-square',
   };
 
@@ -24,7 +24,7 @@ export const Button: React.FC<ButtonProps> = ({
     glass:
       'bg-white/[0.07] hover:bg-white/[0.13] active:bg-white/[0.18] text-foreground/90 hover:text-foreground border border-white/10 backdrop-blur-xl shadow-lg',
     primary:
-      'bg-primary hover:bg-primary-hover text-primary-foreground font-semibold shadow-lg shadow-primary/20 border border-primary/30',
+      'bg-primary hover:bg-primary-hover text-primary-foreground font-medium shadow-lg shadow-primary/20 border border-primary/30',
     ghost:
       'bg-transparent hover:bg-white/[0.08] active:bg-white/[0.12] text-foreground/70 hover:text-foreground border border-transparent',
     danger:

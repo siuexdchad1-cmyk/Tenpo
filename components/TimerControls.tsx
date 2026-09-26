@@ -15,6 +15,9 @@ export const TimerControls: React.FC = () => {
     flowSecondsElapsed,
     mode,
     phase,
+    focusMinutes,
+    shortBreakMinutes,
+    longBreakMinutes,
   } = useTimerStore();
 
   const hiddenCanvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -128,38 +131,57 @@ export const TimerControls: React.FC = () => {
     }
   };
 
+  const getButtonLabel = () => {
+    if (isRunning) return 'PAUSE';
+    if (mode === 'flow') {
+      return flowSecondsElapsed > 0 ? 'RESUME FLOW' : 'START FLOW';
+    }
+    if (phase === 'short_break') {
+      const isPaused = secondsRemaining < shortBreakMinutes * 60;
+      return isPaused ? 'RESUME BREAK' : 'START BREAK';
+    }
+    if (phase === 'long_break') {
+      const isPaused = secondsRemaining < longBreakMinutes * 60;
+      return isPaused ? 'RESUME BREAK' : 'START BREAK';
+    }
+    const isPaused = secondsRemaining < focusMinutes * 60;
+    return isPaused ? 'RESUME FOCUS' : 'START FOCUS';
+  };
+
   return (
-    <div className="flex items-center gap-4 sm:gap-6 mt-4">
+    <div className="w-full max-w-sm flex items-center justify-between gap-3 mx-auto">
       {/* Reset Button */}
       <button
         onClick={resetTimer}
-        className="h-12 w-12 min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-2xl bg-white/[0.08] hover:bg-white/[0.14] active:scale-[0.96] text-white/80 hover:text-white border border-white/10 backdrop-blur-xl shadow-xl transition-[transform,background-color,border-color,color] duration-150 ease-spring outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="h-11 w-11 min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-full bg-white/[0.08] hover:bg-white/[0.14] active:scale-95 text-white/80 hover:text-white border border-white/10 backdrop-blur-xl shadow-lg transition-[transform,background-color,border-color,color] duration-fast ease-spring outline-none focus-visible:ring-2 focus-visible:ring-ring"
         title="Reset Timer (Esc)"
         aria-label="Reset timer"
       >
-        <RotateCcw size={20} />
+        <RotateCcw size={18} />
       </button>
 
-      {/* Main Play / Pause Giant Glass Button */}
+      {/* Main Play / Pause Hero Button (Owns the radiant gold accent) */}
       <button
         onClick={toggleTimer}
-        className={`px-8 sm:px-10 py-4 sm:py-5 min-h-[56px] rounded-3xl font-bold text-lg sm:text-xl flex items-center gap-3 transition-[transform,background-color,border-color,box-shadow,color] duration-150 ease-spring active:scale-[0.96] shadow-2xl border outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+        className={`h-12 flex-1 rounded-full font-bold text-xs sm:text-sm tracking-wider inline-flex items-center justify-center gap-2.5 transition-[transform,background-color,border-color,box-shadow,color] duration-fast ease-spring active:scale-95 shadow-2xl border outline-none focus-visible:ring-2 focus-visible:ring-ring leading-none ${
           isRunning
             ? 'bg-amber-500/20 hover:bg-amber-500/25 text-amber-200 border-amber-400/40 shadow-amber-500/20'
             : 'bg-primary hover:bg-primary-hover text-primary-foreground border-primary/50 shadow-[0_0_35px_var(--primary-muted)]'
         } backdrop-blur-2xl`}
         title="Start or Pause (Space)"
-        aria-label={isRunning ? 'Pause timer' : 'Start timer'}
+        aria-label={isRunning ? 'Pause timer' : getButtonLabel()}
       >
         {isRunning ? (
           <>
-            <Pause size={24} className="fill-current" />
+            <Pause size={18} className="fill-current" />
             <span className="tracking-wider">PAUSE</span>
+            <kbd className="text-[10px] uppercase font-mono font-light px-1.5 py-0.5 rounded bg-black/30 text-amber-200/80 border border-white/10 leading-none">Space</kbd>
           </>
         ) : (
           <>
-            <Play size={24} className="fill-current ml-0.5" />
-            <span className="tracking-wider">FOCUS</span>
+            <Play size={18} className="fill-current ml-0.5" />
+            <span className="tracking-wider">{getButtonLabel()}</span>
+            <kbd className="text-[10px] uppercase font-mono font-light px-1.5 py-0.5 rounded bg-black/20 text-primary-foreground/80 border border-black/10 leading-none">Space</kbd>
           </>
         )}
       </button>
@@ -167,21 +189,21 @@ export const TimerControls: React.FC = () => {
       {/* Skip Phase Button */}
       <button
         onClick={skipPhase}
-        className="h-12 w-12 min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-2xl bg-white/[0.08] hover:bg-white/[0.14] active:scale-[0.96] text-white/80 hover:text-white border border-white/10 backdrop-blur-xl shadow-xl transition-[transform,background-color,border-color,color] duration-150 ease-spring outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="h-11 w-11 min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-full bg-white/[0.08] hover:bg-white/[0.14] active:scale-95 text-white/80 hover:text-white border border-white/10 backdrop-blur-xl shadow-lg transition-[transform,background-color,border-color,color] duration-fast ease-spring outline-none focus-visible:ring-2 focus-visible:ring-ring"
         title="Skip to next phase"
         aria-label="Skip phase"
       >
-        <SkipForward size={20} />
+        <SkipForward size={18} />
       </button>
 
       {/* Picture-in-Picture Button */}
       <button
         onClick={handleTogglePiP}
-        className="h-12 w-12 min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-2xl bg-white/[0.08] hover:bg-white/[0.14] active:scale-[0.96] text-white/80 hover:text-white border border-white/10 backdrop-blur-xl shadow-xl transition-[transform,background-color,border-color,color] duration-150 ease-spring outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="h-11 w-11 min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-full bg-white/[0.08] hover:bg-white/[0.14] active:scale-95 text-white/80 hover:text-white border border-white/10 backdrop-blur-xl shadow-lg transition-[transform,background-color,border-color,color] duration-fast ease-spring outline-none focus-visible:ring-2 focus-visible:ring-ring"
         title="Pop out Floating Mini-Player (PiP)"
         aria-label="Picture in picture"
       >
-        <PictureInPicture size={20} />
+        <PictureInPicture size={18} />
       </button>
     </div>
   );

@@ -9,6 +9,7 @@ import { ChimeSoundId } from '../lib/audio';
 
 export type AppTheme = 'dark' | 'sepia' | 'paper';
 export type AppFont =
+  | 'Satoshi'
   | 'Outfit'
   | 'Inter'
   | 'Space Grotesk'
@@ -51,7 +52,7 @@ export const useSettingsStore = create<SettingsStoreState>()(
   persist(
     (set) => ({
       theme: 'dark',
-      font: 'Outfit',
+      font: 'Satoshi',
       overlayOpacity: 0.55,
 
       selectedPresetId: 'gradient-obsidian',

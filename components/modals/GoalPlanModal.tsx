@@ -121,7 +121,7 @@ export const GoalPlanModal: React.FC<GoalPlanModalProps> = ({
             <button
               type="submit"
               disabled={loading || !goalText.trim()}
-              className="flex items-center justify-center gap-2 py-3 px-4 rounded-2xl bg-primary hover:bg-primary/90 disabled:opacity-50 text-primary-foreground text-xs font-bold shadow-lg shadow-primary/20 active:scale-[0.96] transition-[transform,background-color,box-shadow] duration-150 ease-spring min-h-[44px] cursor-pointer disabled:cursor-not-allowed"
+              className="flex items-center justify-center gap-2 py-3 px-4 rounded-2xl bg-primary hover:bg-primary/90 disabled:opacity-50 text-primary-foreground text-xs font-medium shadow-lg shadow-primary/20 active:scale-[0.96] transition-[transform,background-color,box-shadow] duration-150 ease-spring min-h-[44px] cursor-pointer disabled:cursor-not-allowed"
             >
               {loading ? (
                 <>
@@ -143,19 +143,19 @@ export const GoalPlanModal: React.FC<GoalPlanModalProps> = ({
               <div className="flex items-center gap-2.5">
                 <BookOpen size={20} className="text-primary" />
                 <div className="flex flex-col">
-                  <span className="text-[10px] text-primary font-semibold uppercase tracking-wider">
+                  <span className="text-[10px] text-primary font-bold uppercase tracking-wider">
                     Generated Subject
                   </span>
                   <span className="text-sm font-bold text-foreground">{planResult.subject}</span>
                 </div>
               </div>
-              <span className="text-xs text-foreground/50 font-mono tabular-nums">
+              <span className="text-xs text-foreground/50 font-light font-mono tabular-nums">
                 {planResult.topics.length} topics
               </span>
             </div>
 
             <div className="flex flex-col gap-1.5 max-h-56 overflow-y-auto pr-1">
-              <span className="text-[11px] font-semibold text-foreground/50 uppercase tracking-wider">
+              <span className="text-[11px] font-bold text-foreground/50 uppercase tracking-wider">
                 Topic Breakdown
               </span>
               {planResult.topics.map((t, idx) => (
@@ -163,8 +163,8 @@ export const GoalPlanModal: React.FC<GoalPlanModalProps> = ({
                   key={idx}
                   className="flex items-center justify-between p-2.5 rounded-xl bg-card/40 border border-border text-xs"
                 >
-                  <span className="text-foreground/85">{t.name}</span>
-                  <span className="text-foreground/40 font-mono tabular-nums text-[11px]">~{t.estimatedHours}h</span>
+                  <span className="text-foreground/85 font-medium">{t.name}</span>
+                  <span className="text-foreground/40 font-light font-mono tabular-nums text-[11px]">~{t.estimatedHours}h</span>
                 </div>
               ))}
             </div>
@@ -173,14 +173,14 @@ export const GoalPlanModal: React.FC<GoalPlanModalProps> = ({
               <button
                 type="button"
                 onClick={() => setPlanResult(null)}
-                className="px-3 py-2 text-xs text-foreground/60 hover:text-foreground active:scale-[0.96] transition-[transform,color] duration-150 ease-spring min-h-[36px]"
+                className="px-3 py-2 text-xs font-medium text-foreground/60 hover:text-foreground active:scale-[0.96] transition-[transform,color] duration-150 ease-spring min-h-[36px]"
               >
                 Discard & Redo
               </button>
               <button
                 type="button"
                 onClick={handleApplyPlan}
-                className="flex items-center gap-1.5 px-4 py-2.5 bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-bold rounded-xl shadow-lg shadow-primary/20 active:scale-[0.96] transition-[transform,background-color,box-shadow] duration-150 ease-spring min-h-[40px]"
+                className="flex items-center gap-1.5 px-4 py-2.5 bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-medium rounded-xl shadow-lg shadow-primary/20 active:scale-[0.96] transition-[transform,background-color,box-shadow] duration-150 ease-spring min-h-[40px]"
               >
                 <span>Adopt as Active Subject</span>
                 <ArrowRight size={14} />

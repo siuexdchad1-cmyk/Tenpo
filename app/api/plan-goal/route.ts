@@ -95,47 +95,63 @@ export async function POST(req: NextRequest) {
 
     const genAI = new GoogleGenerativeAI(apiKey);
 
-    // Note: 'gemini-2.0-flash' is selected for fast, cost-efficient JSON inference.
-    // Check Google AI Studio if specific region requires alternative flash aliases.
-    const model = genAI.getGenerativeModel({
-      model: 'gemini-2.0-flash',
-      generationConfig: {
-        responseMimeType: 'application/json',
-        responseSchema: {
-          type: SchemaType.OBJECT,
-          properties: {
-            subject: {
-              type: SchemaType.STRING,
-              description: 'A concise, academic or professional subject title.',
-            },
-            topics: {
-              type: SchemaType.ARRAY,
-              description: 'Between 4 and 10 sequential topics forming a progressive learning syllabus.',
-              items: {
-                type: SchemaType.OBJECT,
-                properties: {
-                  name: {
-                    type: SchemaType.STRING,
-                    description: 'Specific topic or concept title.',
+    // Default to lightweight, low-demand model (gemini-1.5-flash) or configured via GEMINI_MODEL
+    const modelName = process.env.GEMINI_MODEL || 'gemini-1.5-flash';
+
+    const getModelConfig = (mName: string) =>
+      genAI.getGenerativeModel({
+        model: mName,
+        generationConfig: {
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: SchemaType.OBJECT,
+            properties: {
+              subject: {
+                type: SchemaType.STRING,
+                description: 'A concise, academic or professional subject title.',
+              },
+              topics: {
+                type: SchemaType.ARRAY,
+                description: 'Between 4 and 10 sequential topics forming a progressive learning syllabus.',
+                items: {
+                  type: SchemaType.OBJECT,
+                  properties: {
+                    name: {
+                      type: SchemaType.STRING,
+                      description: 'Specific topic or concept title.',
+                    },
+                    estimatedHours: {
+                      type: SchemaType.INTEGER,
+                      description: 'Estimated focused study hours (integer between 2 and 25).',
+                    },
                   },
-                  estimatedHours: {
-                    type: SchemaType.INTEGER,
-                    description: 'Estimated focused study hours (integer between 2 and 25).',
-                  },
+                  required: ['name', 'estimatedHours'],
                 },
-                required: ['name', 'estimatedHours'],
               },
             },
+            required: ['subject', 'topics'],
           },
-          required: ['subject', 'topics'],
         },
-      },
-    });
+      });
 
     const prompt = `You are an elite academic curriculum planner. The user wants to learn or master the following goal: "${trimmedGoal}".
 Break this down into a single comprehensive subject name and 4 to 10 progressive, high-impact topics with realistic estimated study hours for deep focus work.`;
 
-    const result = await model.generateContent(prompt);
+    let result;
+    try {
+      const model = getModelConfig(modelName);
+      result = await model.generateContent(prompt);
+    } catch (primaryErr: any) {
+      // If primary model encounters high demand (503/429) or capacity limits, automatically fallback to ultra-lightweight gemini-1.5-flash-8b
+      if (modelName !== 'gemini-1.5-flash-8b') {
+        console.warn(`Primary model ${modelName} high demand/error, falling back to gemini-1.5-flash-8b:`, primaryErr?.message);
+        const fallbackModel = getModelConfig('gemini-1.5-flash-8b');
+        result = await fallbackModel.generateContent(prompt);
+      } else {
+        throw primaryErr;
+      }
+    }
+
     const rawText = result.response.text();
 
     // Strip markdown code fences if model wrapped response in ```json ... ```

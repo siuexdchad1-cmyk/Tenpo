@@ -70,8 +70,6 @@ export async function pullRemoteData(userId: string): Promise<{
           currentStreak: rankRes.data.streak_current,
           longestStreak: rankRes.data.streak_longest,
           lastActiveDate: rankRes.data.last_active_date,
-          shieldUntil: rankRes.data.shield_until,
-          restTokens: rankRes.data.rest_tokens ?? 1,
           history: rankRes.data.history || [],
         }
       : undefined;
@@ -142,8 +140,6 @@ export async function pushToRemote(payload: RemoteSyncPayload): Promise<void> {
         streak_current: rankState.currentStreak,
         streak_longest: rankState.longestStreak,
         last_active_date: rankState.lastActiveDate,
-        shield_until: rankState.shieldUntil,
-        rest_tokens: rankState.restTokens,
         history: rankState.history,
         updated_at: new Date().toISOString(),
       },

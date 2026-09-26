@@ -41,6 +41,9 @@ export interface TaskItem {
   completedPomodoros: number;
   status: 'todo' | 'in_progress' | 'completed';
   createdAt: string;
+  plannedDate?: string; // 'YYYY-MM-DD'
+  isCommitted?: boolean; // explicitly committed as planned goal
+  evaluatedForPenalty?: boolean; // whether penalty check has run for this task
 }
 
 export interface BrainDumpItem {

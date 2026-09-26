@@ -116,8 +116,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
                   setIsSignUp(false);
                   setErrorMessage('');
                 }}
-                className={`flex-1 py-1.5 text-xs font-semibold rounded-lg active:scale-[0.96] transition-[transform,background-color,color] duration-150 ease-spring ${
-                  !isSignUp ? 'bg-primary text-primary-foreground shadow-md' : 'text-foreground/50 hover:text-foreground'
+                className={`flex-1 py-1.5 text-xs font-medium rounded-lg active:scale-[0.96] transition-[transform,background-color,color] duration-150 ease-spring ${
+                  !isSignUp ? 'bg-primary text-primary-foreground shadow-md font-medium' : 'text-foreground/50 hover:text-foreground'
                 }`}
               >
                 Sign In
@@ -127,8 +127,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
                   setIsSignUp(true);
                   setErrorMessage('');
                 }}
-                className={`flex-1 py-1.5 text-xs font-semibold rounded-lg active:scale-[0.96] transition-[transform,background-color,color] duration-150 ease-spring ${
-                  isSignUp ? 'bg-primary text-primary-foreground shadow-md' : 'text-foreground/50 hover:text-foreground'
+                className={`flex-1 py-1.5 text-xs font-medium rounded-lg active:scale-[0.96] transition-[transform,background-color,color] duration-150 ease-spring ${
+                  isSignUp ? 'bg-primary text-primary-foreground shadow-md font-medium' : 'text-foreground/50 hover:text-foreground'
                 }`}
               >
                 Create Account
@@ -169,7 +169,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="w-full mt-2 py-2.5 rounded-xl bg-primary hover:bg-primary/90 disabled:opacity-50 text-primary-foreground text-xs font-bold shadow-lg shadow-primary/20 active:scale-[0.96] transition-[transform,background-color,box-shadow] duration-150 ease-spring min-h-[40px] cursor-pointer"
+                className="w-full mt-2 py-2.5 rounded-xl bg-primary hover:bg-primary/90 disabled:opacity-50 text-primary-foreground text-xs font-medium shadow-lg shadow-primary/20 active:scale-[0.96] transition-[transform,background-color,box-shadow] duration-150 ease-spring min-h-[40px] cursor-pointer"
               >
                 {isSubmitting
                   ? 'Connecting...'

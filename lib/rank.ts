@@ -1,34 +1,42 @@
 // ==============================================================================
-// TENPO VALORANT-STYLE RANK SYSTEM (100% PURE FUNCTIONS)
-// Fully unit-testable, deterministic, zero store dependencies.
+// TENPO LEAGUE-STYLE RANK SYSTEM (100% PURE FUNCTIONS)
+// Net-additive point progression, zero blanket inactivity resets.
 // ==============================================================================
 
 export type RankTier =
-  | 'Seed'
-  | 'Sprout'
+  | 'Iron'
   | 'Bronze'
   | 'Silver'
   | 'Gold'
   | 'Platinum'
   | 'Diamond'
-  | 'Ascendant'
-  | 'Radiant';
+  | 'Master'
+  | 'Grandmaster'
+  | 'Challenger';
 
 export interface RankInfo {
   tier: RankTier;
-  division: number; // 1, 2, 3 (Radiant has division 1 only)
-  rpInDivision: number; // 0 to 99
+  division: number; // 4, 3, 2, 1 for Iron-Diamond; 1 for Master/GM/Challenger
+  divisionRoman: string; // 'IV', 'III', 'II', 'I' or '' for Master/GM/Challenger
+  rpInDivision: number; // 0 to 99 in current division
   totalRp: number;
   badgeColor: string;
   glowColor: string;
+  nextRankThreshold: number;
+  progressPercent: number; // 0 to 100
 }
 
 export interface RankAuditLog {
   id: string;
-  date: string;
+  date: string; // ISO 'YYYY-MM-DD'
   reason: string;
+  type?: 'base' | 'efficiency_bonus' | 'goal_bonus' | 'penalty' | 'initial';
   deltaRp: number;
   totalRpAfter: number;
+  basePoints?: number;
+  efficiencyBonus?: number;
+  goalBonus?: number;
+  penaltyPoints?: number;
 }
 
 export interface RankStateData {
@@ -36,103 +44,356 @@ export interface RankStateData {
   currentStreak: number;
   longestStreak: number;
   lastActiveDate: string | null; // ISO 'YYYY-MM-DD'
-  shieldUntil: string | null; // ISO 'YYYY-MM-DD'
-  restTokens: number; // 1 free rest day token per week
-  history: { date: string; rp: number }[]; // 30-day RP history for line chart
+  history: { date: string; rp: number }[]; // 30-day cumulative net-additive curve
   logs: RankAuditLog[];
 }
 
+export interface Session {
+  durationSec: number;
+  completed: boolean;
+  mode?: string;
+  startedAt?: string;
+}
+
 export const TIERS_ORDER: RankTier[] = [
-  'Seed',
-  'Sprout',
+  'Iron',
   'Bronze',
   'Silver',
   'Gold',
   'Platinum',
   'Diamond',
-  'Ascendant',
-  'Radiant',
+  'Master',
+  'Grandmaster',
+  'Challenger',
 ];
 
 export const TIER_CONFIG: Record<
   RankTier,
-  { baseRp: number; maxDivision: number; badgeColor: string; glowColor: string }
+  {
+    baseRp: number;
+    divisions: number;
+    badgeColor: string;
+    glowColor: string;
+    name: string;
+  }
 > = {
-  Seed: { baseRp: 0, maxDivision: 3, badgeColor: '#6b7280', glowColor: 'rgba(107, 114, 128, 0.4)' },
-  Sprout: { baseRp: 300, maxDivision: 3, badgeColor: '#10b981', glowColor: 'rgba(16, 185, 129, 0.4)' },
-  Bronze: { baseRp: 600, maxDivision: 3, badgeColor: '#d97706', glowColor: 'rgba(217, 119, 6, 0.4)' },
-  Silver: { baseRp: 900, maxDivision: 3, badgeColor: '#94a3b8', glowColor: 'rgba(148, 163, 184, 0.4)' },
-  Gold: { baseRp: 1200, maxDivision: 3, badgeColor: '#eab308', glowColor: 'rgba(234, 179, 8, 0.4)' },
-  Platinum: { baseRp: 1500, maxDivision: 3, badgeColor: '#06b6d4', glowColor: 'rgba(6, 182, 212, 0.4)' },
-  Diamond: { baseRp: 1800, maxDivision: 3, badgeColor: '#a855f7', glowColor: 'rgba(168, 85, 247, 0.4)' },
-  Ascendant: { baseRp: 2100, maxDivision: 3, badgeColor: '#ec4899', glowColor: 'rgba(236, 72, 153, 0.4)' },
-  Radiant: { baseRp: 2400, maxDivision: 1, badgeColor: '#facc15', glowColor: 'rgba(250, 204, 21, 0.6)' },
+  Iron: {
+    baseRp: 0,
+    divisions: 4,
+    badgeColor: '#94a3b8', // Grey
+    glowColor: 'rgba(148, 163, 184, 0.45)',
+    name: 'Iron',
+  },
+  Bronze: {
+    baseRp: 400,
+    divisions: 4,
+    badgeColor: '#cd7f32', // Copper
+    glowColor: 'rgba(205, 127, 50, 0.45)',
+    name: 'Bronze',
+  },
+  Silver: {
+    baseRp: 800,
+    divisions: 4,
+    badgeColor: '#e2e8f0', // Silver-white
+    glowColor: 'rgba(226, 232, 240, 0.5)',
+    name: 'Silver',
+  },
+  Gold: {
+    baseRp: 1200,
+    divisions: 4,
+    badgeColor: '#f59e0b', // Gold
+    glowColor: 'rgba(245, 158, 11, 0.5)',
+    name: 'Gold',
+  },
+  Platinum: {
+    baseRp: 1600,
+    divisions: 4,
+    badgeColor: '#14b8a6', // Teal
+    glowColor: 'rgba(20, 184, 166, 0.5)',
+    name: 'Platinum',
+  },
+  Diamond: {
+    baseRp: 2000,
+    divisions: 4,
+    badgeColor: '#38bdf8', // Light blue
+    glowColor: 'rgba(56, 189, 248, 0.5)',
+    name: 'Diamond',
+  },
+  Master: {
+    baseRp: 2400,
+    divisions: 1,
+    badgeColor: '#a855f7', // Purple
+    glowColor: 'rgba(168, 85, 247, 0.55)',
+    name: 'Master',
+  },
+  Grandmaster: {
+    baseRp: 3000,
+    divisions: 1,
+    badgeColor: '#f43f5e', // Red-purple
+    glowColor: 'rgba(244, 63, 94, 0.55)',
+    name: 'Grandmaster',
+  },
+  Challenger: {
+    baseRp: 4000,
+    divisions: 1,
+    badgeColor: '#fef08a', // Gold-white shimmer
+    glowColor: 'rgba(254, 240, 138, 0.65)',
+    name: 'Challenger',
+  },
 };
+
+const DIVISION_ROMANS = ['IV', 'III', 'II', 'I']; // Ascending: IV (lowest) -> I (highest)
 
 /**
  * Pure function: Calculate Rank Tier and Division from Total RP.
+ * League of Legends style:
+ * - Iron through Diamond: 4 divisions each (IV to I, ascending), 100 points per division.
+ * - Master (2400-2999), Grandmaster (3000-3999), Challenger (4000+): continuous point tiers.
  */
 export function calculateTierAndDivision(totalRp: number): RankInfo {
-  const safeRp = Math.max(0, Math.floor(totalRp));
+  const safeRp = Math.max(0, Number(totalRp) || 0);
 
-  if (safeRp >= 2400) {
+  // Endgame continuous tiers
+  if (safeRp >= 4000) {
     return {
-      tier: 'Radiant',
+      tier: 'Challenger',
       division: 1,
-      rpInDivision: Math.min(100, safeRp - 2400),
+      divisionRoman: '',
+      rpInDivision: Math.floor(safeRp - 4000),
       totalRp: safeRp,
-      badgeColor: TIER_CONFIG.Radiant.badgeColor,
-      glowColor: TIER_CONFIG.Radiant.glowColor,
+      badgeColor: TIER_CONFIG.Challenger.badgeColor,
+      glowColor: TIER_CONFIG.Challenger.glowColor,
+      nextRankThreshold: 0,
+      progressPercent: 100,
     };
   }
 
-  const tierIndex = Math.min(TIERS_ORDER.length - 2, Math.floor(safeRp / 300));
+  if (safeRp >= 3000) {
+    const inTier = safeRp - 3000;
+    return {
+      tier: 'Grandmaster',
+      division: 1,
+      divisionRoman: '',
+      rpInDivision: Math.floor(inTier),
+      totalRp: safeRp,
+      badgeColor: TIER_CONFIG.Grandmaster.badgeColor,
+      glowColor: TIER_CONFIG.Grandmaster.glowColor,
+      nextRankThreshold: 4000 - safeRp,
+      progressPercent: Math.min(100, Math.round((inTier / 1000) * 100)),
+    };
+  }
+
+  if (safeRp >= 2400) {
+    const inTier = safeRp - 2400;
+    return {
+      tier: 'Master',
+      division: 1,
+      divisionRoman: '',
+      rpInDivision: Math.floor(inTier),
+      totalRp: safeRp,
+      badgeColor: TIER_CONFIG.Master.badgeColor,
+      glowColor: TIER_CONFIG.Master.glowColor,
+      nextRankThreshold: 3000 - safeRp,
+      progressPercent: Math.min(100, Math.round((inTier / 600) * 100)),
+    };
+  }
+
+  // Tiered ranks (Iron to Diamond: 400 points per tier, 100 points per division)
+  const tierIndex = Math.min(5, Math.floor(safeRp / 400));
   const tier = TIERS_ORDER[tierIndex];
   const config = TIER_CONFIG[tier];
   const rpInTier = safeRp - config.baseRp;
-  const division = Math.min(3, Math.floor(rpInTier / 100) + 1);
-  const rpInDivision = rpInTier % 100;
+
+  // divIndex 0 -> IV, 1 -> III, 2 -> II, 3 -> I
+  const divIndex = Math.min(3, Math.floor(rpInTier / 100));
+  const divisionRoman = DIVISION_ROMANS[divIndex];
+  const divisionNumber = 4 - divIndex; // IV = 4, III = 3, II = 2, I = 1
+  const rpInDivision = Math.floor(rpInTier % 100);
+  const nextRankThreshold = 100 - rpInDivision;
+  const progressPercent = Math.min(100, Math.max(0, rpInDivision));
 
   return {
     tier,
-    division,
+    division: divisionNumber,
+    divisionRoman,
     rpInDivision,
     totalRp: safeRp,
     badgeColor: config.badgeColor,
     glowColor: config.glowColor,
+    nextRankThreshold,
+    progressPercent,
   };
 }
 
 /**
- * Pure function: Get streak multiplier
- * 3-day x1.1, 7-day x1.25, 14-day x1.5, 30-day x2.0
+ * Pure function: Calculate Base Study Points.
+ * Base rate: 5 points per hour of completed focus time, prorated.
+ * Formula: (durationSec / 3600) * 5
+ * e.g. 5 hours (18000s) = 25 points
+ * e.g. 25 minutes (1500s) = ~2.08 points
  */
-export function getStreakMultiplier(streakDays: number): number {
-  if (streakDays >= 30) return 2.0;
-  if (streakDays >= 14) return 1.5;
-  if (streakDays >= 7) return 1.25;
-  if (streakDays >= 3) return 1.1;
-  return 1.0;
+export function calculateBasePoints(durationSec: number): number {
+  if (durationSec <= 0) return 0;
+  return Number(((durationSec / 3600) * 5).toFixed(2));
 }
 
 /**
- * Helper to compute date diff in days
+ * TUNABLE THRESHOLDS for calculateEfficiencyMultiplier:
+ * - MIN_EFFECTIVE_SESSION_SEC: 300s (5 min). Shorter sessions not completed signal distraction.
+ * - HIGH_COMPLETION_THRESHOLD: 0.90 (>=90% reached planned duration or extended -> 1.3x)
+ * - DISTRACTION_ABANDON_THRESHOLD: 0.50 (>50% abandoned within first few minutes -> 0.7x)
  */
-export function getDaysBetween(dateStrA: string, dateStrB: string): number {
-  const dateA = new Date(dateStrA + 'T00:00:00Z');
-  const dateB = new Date(dateStrB + 'T00:00:00Z');
-  const diffTime = Math.abs(dateB.getTime() - dateA.getTime());
-  return Math.round(diffTime / (1000 * 60 * 60 * 24));
+export const EFFICIENCY_THRESHOLDS = {
+  MIN_EFFECTIVE_SESSION_SEC: 300,
+  HIGH_COMPLETION_THRESHOLD: 0.9,
+  DISTRACTION_ABANDON_THRESHOLD: 0.5,
+  MULTIPLIER_HIGH: 1.3,
+  MULTIPLIER_NORMAL: 1.0,
+  MULTIPLIER_LOW: 0.7,
+} as const;
+
+/**
+ * Pure function: Calculate Efficiency Multiplier (0.7x to 1.3x).
+ * Based on session completion quality for the day:
+ * - 1.3x: >=90% of started sessions reached planned duration or were extended (not abandoned early)
+ * - 0.7x: most sessions (>50%) were started and abandoned within first few minutes
+ * - 1.0x: normal mixed day
+ */
+export function calculateEfficiencyMultiplier(sessionsToday: Session[]): number {
+  if (!sessionsToday || sessionsToday.length === 0) {
+    return EFFICIENCY_THRESHOLDS.MULTIPLIER_NORMAL;
+  }
+
+  const total = sessionsToday.length;
+  const completedCount = sessionsToday.filter((s) => s.completed).length;
+  const abandonedEarlyCount = sessionsToday.filter(
+    (s) => !s.completed && s.durationSec < EFFICIENCY_THRESHOLDS.MIN_EFFECTIVE_SESSION_SEC
+  ).length;
+
+  // Threshold 1: >=90% completed
+  if (completedCount / total >= EFFICIENCY_THRESHOLDS.HIGH_COMPLETION_THRESHOLD) {
+    return EFFICIENCY_THRESHOLDS.MULTIPLIER_HIGH;
+  }
+
+  // Threshold 2: majority abandoned within first few minutes
+  if (abandonedEarlyCount / total > EFFICIENCY_THRESHOLDS.DISTRACTION_ABANDON_THRESHOLD) {
+    return EFFICIENCY_THRESHOLDS.MULTIPLIER_LOW;
+  }
+
+  return EFFICIENCY_THRESHOLDS.MULTIPLIER_NORMAL;
+}
+
+export interface StudyPointsGainResult {
+  basePoints: number;
+  efficiencyMultiplier: number;
+  efficiencyBonus: number;
+  goalBonus: number;
+  totalGained: number;
+  reasons: string[];
 }
 
 /**
- * Pure function: Lazy Evaluation on App Open.
- * Evaluates days missed since lastActiveDate, applies rest day token or penalty,
- * caps penalty at -50 RP per missed week, handles demotion shields, and floors at Seed 1 (0 RP).
+ * Pure function: Calculate points earned upon completing a focus session.
+ * Base points + Efficiency multiplier + flat +10 Daily Goal bonus when crossing target.
  */
-export function evaluateLazyDayRollover(
+export function calculateStudyPoints(params: {
+  sessionDurationSec: number;
+  sessionsToday: Session[];
+  todayTotalMinutesBefore: number;
+  todayTotalMinutesAfter: number;
+  dailyGoalMinutes: number;
+}): StudyPointsGainResult {
+  const {
+    sessionDurationSec,
+    sessionsToday,
+    todayTotalMinutesBefore,
+    todayTotalMinutesAfter,
+    dailyGoalMinutes,
+  } = params;
+
+  const basePoints = calculateBasePoints(sessionDurationSec);
+  const efficiencyMultiplier = calculateEfficiencyMultiplier(sessionsToday);
+  const multipliedPoints = Number((basePoints * efficiencyMultiplier).toFixed(2));
+  const efficiencyBonus = Number((multipliedPoints - basePoints).toFixed(2));
+
+  let goalBonus = 0;
+  const reasons: string[] = [];
+
+  const minsStudied = Math.round(sessionDurationSec / 60);
+  reasons.push(`+${basePoints} pts: Focus session completed (${minsStudied}m)`);
+
+  if (efficiencyMultiplier === 1.3) {
+    reasons.push(`+${efficiencyBonus} pts: High efficiency bonus (1.3× completion rate)`);
+  } else if (efficiencyMultiplier === 0.7) {
+    reasons.push(`${efficiencyBonus} pts: Distraction penalty (0.7× multiplier for abandoned sessions)`);
+  }
+
+  // Daily goal bonus: +10 flat if user meets daily study-time goal
+  if (todayTotalMinutesBefore < dailyGoalMinutes && todayTotalMinutesAfter >= dailyGoalMinutes) {
+    goalBonus = 10;
+    reasons.push(`+10 pts: Daily Goal (${dailyGoalMinutes}m) achieved!`);
+  }
+
+  const totalGained = Math.max(0, Number((multipliedPoints + goalBonus).toFixed(2)));
+
+  return {
+    basePoints,
+    efficiencyMultiplier,
+    efficiencyBonus,
+    goalBonus,
+    totalGained,
+    reasons,
+  };
+}
+
+/**
+ * Pure function: Apply commitment penalty with tier boundary buffer protection.
+ * Rule:
+ * - Missed commitment: -25 points.
+ * - Points floor at 0.
+ * - Small buffer: if points drop within a division due to a missed commitment,
+ *   don't demote a full tier from a single -25 penalty unless it crosses the tier floor.
+ */
+export function applyCommitmentPenalty(
+  currentRp: number,
+  penalty = 25
+): { newRp: number; deducted: number } {
+  if (currentRp <= 0) return { newRp: 0, deducted: 0 };
+
+  const currentRank = calculateTierAndDivision(currentRp);
+  const tierConfig = TIER_CONFIG[currentRank.tier];
+  const tierFloor = tierConfig.baseRp;
+
+  let rawNewRp = currentRp - penalty;
+
+  // Buffer: If the user was above their current tier floor, clamp to tierFloor on a single penalty
+  // so a single -25 does not demote them out of their tier unless they were already at the floor.
+  if (currentRp > tierFloor && rawNewRp < tierFloor) {
+    rawNewRp = tierFloor;
+  }
+
+  const finalRp = Math.max(0, rawNewRp);
+  const deducted = Number((currentRp - finalRp).toFixed(2));
+
+  return { newRp: finalRp, deducted };
+}
+
+export interface BrokenCommitment {
+  title: string;
+  date: string; // 'YYYY-MM-DD'
+}
+
+/**
+ * Pure function: Day rollover evaluation.
+ * CRITICAL RULE:
+ * - ONLY deduct points for broken planned commitments (-25 pts each).
+ * - A day with NO plan set at all incurs ZERO penalty (never penalize for inactivity).
+ * - Points floor at 0.
+ */
+export function evaluateDayRollover(
   state: RankStateData,
-  todayDateStr: string
+  todayDateStr: string,
+  brokenCommitments: BrokenCommitment[] = []
 ): { newState: RankStateData; logsAdded: RankAuditLog[] } {
   if (!state.lastActiveDate) {
     return {
@@ -144,136 +405,127 @@ export function evaluateLazyDayRollover(
     };
   }
 
-  if (state.lastActiveDate === todayDateStr) {
+  // Same day and no new broken commitments -> no changes
+  if (state.lastActiveDate === todayDateStr && brokenCommitments.length === 0) {
     return { newState: state, logsAdded: [] };
   }
 
-  const daysMissed = getDaysBetween(state.lastActiveDate, todayDateStr) - 1;
-  if (daysMissed <= 0) {
-    return { newState: state, logsAdded: [] };
-  }
-
-  let penalty = 0;
-  let currentRestTokens = state.restTokens;
-  let streak = state.currentStreak;
+  let currentRp = state.totalRp;
   const logs: RankAuditLog[] = [];
 
-  // Check demotion shield
-  const isShieldActive =
-    state.shieldUntil !== null && new Date(todayDateStr) <= new Date(state.shieldUntil);
+  for (const commitment of brokenCommitments) {
+    const { newRp, deducted } = applyCommitmentPenalty(currentRp, 25);
+    currentRp = newRp;
 
-  if (daysMissed === 1 && currentRestTokens > 0) {
-    // 1 missed day forgiven by weekly rest day token
-    currentRestTokens -= 1;
-    logs.push({
-      id: `rest-${todayDateStr}`,
-      date: todayDateStr,
-      reason: '1 Rest Day Token applied (Streak protected)',
-      deltaRp: 0,
-      totalRpAfter: state.totalRp,
+    const weekday = new Date(commitment.date + 'T12:00:00Z').toLocaleDateString('en-US', {
+      weekday: 'long',
     });
-  } else {
-    // Penalty calculation
-    const rawPenalty = daysMissed * 15;
-    // Cap penalty at -50 RP max per missed week
-    penalty = Math.min(50, rawPenalty);
-    streak = 0; // Streak broken
 
-    if (isShieldActive) {
-      penalty = 0;
-      logs.push({
-        id: `shield-${todayDateStr}`,
-        date: todayDateStr,
-        reason: 'Demotion Shield active (Penalty absorbed)',
-        deltaRp: 0,
-        totalRpAfter: state.totalRp,
-      });
-    } else {
-      logs.push({
-        id: `missed-${todayDateStr}`,
-        date: todayDateStr,
-        reason: `Missed ${daysMissed} day(s) study penalty (-${penalty} RP)`,
-        deltaRp: -penalty,
-        totalRpAfter: Math.max(0, state.totalRp - penalty),
-      });
-    }
+    logs.push({
+      id: `penalty_${Date.now()}_${Math.random().toString(36).substr(2, 6)}`,
+      date: todayDateStr,
+      reason: `Missed commitment: '${commitment.title}' on ${weekday}`,
+      type: 'penalty',
+      deltaRp: -deducted,
+      totalRpAfter: currentRp,
+      penaltyPoints: deducted,
+    });
   }
 
-  const finalRp = Math.max(0, state.totalRp - penalty);
-
+  // Update 30-day cumulative net-additive history
   const updatedHistory = [...state.history];
-  if (!updatedHistory.find((h) => h.date === todayDateStr)) {
-    updatedHistory.push({ date: todayDateStr, rp: finalRp });
+  const existingIndex = updatedHistory.findIndex((h) => h.date === todayDateStr);
+  if (existingIndex >= 0) {
+    updatedHistory[existingIndex] = { date: todayDateStr, rp: currentRp };
+  } else {
+    updatedHistory.push({ date: todayDateStr, rp: currentRp });
     if (updatedHistory.length > 30) updatedHistory.shift();
   }
 
   return {
     newState: {
       ...state,
-      totalRp: finalRp,
-      currentStreak: streak,
-      restTokens: currentRestTokens,
+      totalRp: currentRp,
+      lastActiveDate: todayDateStr,
       history: updatedHistory,
-      logs: [...logs, ...state.logs].slice(0, 50),
+      logs: [...logs, ...state.logs].slice(0, 100),
     },
     logsAdded: logs,
   };
 }
 
+export interface WeeklyBreakdown {
+  basePoints: number;
+  efficiencyBonus: number;
+  goalBonus: number;
+  totalGained: number;
+  penalties: number;
+  missedCommitments: string[];
+  formattedSummary: string;
+}
+
 /**
- * Pure function: Calculate RP gain when a qualified study session is completed.
- * Rule:
- * - >=10 min studied: +5 RP
- * - Hit daily goal: +15 RP
- * - Extra 30 min beyond goal: +5 RP per extra 30 min, capped at +20 RP/day
- * - Multiplied by active streak multiplier
+ * Pure function: Get formatted weekly points breakdown.
+ * Generates:
+ * "This week: +140 (112 base, +18 efficiency bonus, +10 goal bonus) − 25 (missed commitment: 'Finish Chapter 4 reading' on Tuesday)."
  */
-export function calculateStudyRpGains(params: {
-  todayTotalMinutesBefore: number;
-  todayTotalMinutesAfter: number;
-  dailyGoalMinutes: number;
-  currentStreak: number;
-}): { baseRp: number; multiplier: number; finalRp: number; reasons: string[] } {
-  const { todayTotalMinutesBefore, todayTotalMinutesAfter, dailyGoalMinutes, currentStreak } =
-    params;
+export function getWeeklyBreakdown(
+  logs: RankAuditLog[],
+  referenceDateStr?: string
+): WeeklyBreakdown {
+  const today = referenceDateStr ? new Date(referenceDateStr + 'T23:59:59Z') : new Date();
+  const sevenDaysAgo = new Date(today.getTime() - 7 * 24 * 60 * 60 * 1000);
 
-  let baseRp = 0;
-  const reasons: string[] = [];
+  const weekLogs = (logs || []).filter((l) => {
+    if (!l.date) return false;
+    const logDate = new Date(l.date + 'T12:00:00Z');
+    return logDate >= sevenDaysAgo && logDate <= today;
+  });
 
-  // 1. First 10 minutes studied today (+5 RP)
-  if (todayTotalMinutesBefore < 10 && todayTotalMinutesAfter >= 10) {
-    baseRp += 5;
-    reasons.push('+5 RP: Daily study minimum (10m) reached');
-  }
+  let basePoints = 0;
+  let efficiencyBonus = 0;
+  let goalBonus = 0;
+  let penalties = 0;
+  const missedCommitments: string[] = [];
 
-  // 2. Reached daily goal (+15 RP)
-  if (todayTotalMinutesBefore < dailyGoalMinutes && todayTotalMinutesAfter >= dailyGoalMinutes) {
-    baseRp += 15;
-    reasons.push(`+15 RP: Daily Goal (${dailyGoalMinutes}m) achieved!`);
-  }
-
-  // 3. Extra 30 minutes beyond goal (up to +20 RP max per day)
-  if (todayTotalMinutesAfter > dailyGoalMinutes) {
-    const extraMinsBefore = Math.max(0, todayTotalMinutesBefore - dailyGoalMinutes);
-    const extraMinsAfter = todayTotalMinutesAfter - dailyGoalMinutes;
-
-    const extraBlocksBefore = Math.min(4, Math.floor(extraMinsBefore / 30));
-    const extraBlocksAfter = Math.min(4, Math.floor(extraMinsAfter / 30));
-
-    const newBlocksEarned = extraBlocksAfter - extraBlocksBefore;
-    if (newBlocksEarned > 0) {
-      const extraGains = newBlocksEarned * 5;
-      baseRp += extraGains;
-      reasons.push(`+${extraGains} RP: Extra study bonus (+5 RP per 30m over goal)`);
+  for (const log of weekLogs) {
+    if (log.deltaRp > 0) {
+      if (log.basePoints !== undefined) {
+        basePoints += log.basePoints;
+        efficiencyBonus += log.efficiencyBonus || 0;
+        goalBonus += log.goalBonus || 0;
+      } else {
+        basePoints += log.deltaRp;
+      }
+    } else if (log.deltaRp < 0) {
+      penalties += Math.abs(log.deltaRp);
+      if (log.reason) {
+        const cleaned = log.reason.replace(/^Missed commitment:\s*/i, '').replace(/\s*\(-25.*$/i, '');
+        missedCommitments.push(cleaned);
+      }
     }
   }
 
-  const multiplier = getStreakMultiplier(currentStreak);
-  const finalRp = Math.round(baseRp * multiplier);
+  basePoints = Number(basePoints.toFixed(1));
+  efficiencyBonus = Number(efficiencyBonus.toFixed(1));
+  goalBonus = Number(goalBonus.toFixed(1));
+  const totalGained = Number((basePoints + efficiencyBonus + goalBonus).toFixed(1));
 
-  if (multiplier > 1 && baseRp > 0) {
-    reasons.push(`Streak Bonus: ×${multiplier} multiplier applied!`);
+  let summary = `This week: +${totalGained} (${basePoints} base, +${efficiencyBonus} efficiency bonus, +${goalBonus} goal bonus)`;
+  if (penalties > 0) {
+    const commitmentsText =
+      missedCommitments.length > 0 ? ` (missed commitment: ${missedCommitments.join(', ')})` : '';
+    summary += ` − ${penalties}${commitmentsText}`;
   }
+  summary += '.';
 
-  return { baseRp, multiplier, finalRp, reasons };
+  return {
+    basePoints,
+    efficiencyBonus,
+    goalBonus,
+    totalGained,
+    penalties,
+    missedCommitments,
+    formattedSummary: summary,
+  };
 }

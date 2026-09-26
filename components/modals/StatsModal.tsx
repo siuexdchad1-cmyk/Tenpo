@@ -146,7 +146,7 @@ export const StatsModal: React.FC<StatsModalProps> = ({ isOpen, onClose }) => {
               <button
                 key={tab}
                 onClick={() => setTimeframe(tab)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold capitalize transition-[background-color,color,box-shadow,transform] duration-150 ease-spring active:scale-[0.96] ${
+                className={`px-3 py-1.5 rounded-lg text-xs font-medium capitalize transition-[background-color,color,box-shadow,transform] duration-150 ease-spring active:scale-[0.96] ${
                   timeframe === tab
                     ? 'bg-primary text-primary-foreground shadow-md'
                     : 'text-foreground/60 hover:text-foreground'
@@ -157,7 +157,7 @@ export const StatsModal: React.FC<StatsModalProps> = ({ isOpen, onClose }) => {
             ))}
           </div>
 
-          <span className="text-xs text-foreground/40 font-mono tabular-nums">
+          <span className="text-xs text-foreground/40 font-light font-mono tabular-nums">
             {filteredSessions.length} sessions logged
           </span>
         </div>
@@ -169,7 +169,7 @@ export const StatsModal: React.FC<StatsModalProps> = ({ isOpen, onClose }) => {
               <Clock size={14} className="text-primary" />
               <span>Time Studied</span>
             </div>
-            <span className="text-2xl font-black text-foreground font-mono tabular-nums">{totalStudyHours} hrs</span>
+            <span className="text-2xl font-black text-foreground tabular-nums">{totalStudyHours} hrs</span>
           </div>
 
           <div className="p-4 rounded-2xl bg-card/50 border border-border flex flex-col gap-1">
@@ -177,7 +177,7 @@ export const StatsModal: React.FC<StatsModalProps> = ({ isOpen, onClose }) => {
               <BarChart3 size={14} className="text-primary" />
               <span>Focus Blocks</span>
             </div>
-            <span className="text-2xl font-black text-foreground font-mono tabular-nums">{completedFocusSessions}</span>
+            <span className="text-2xl font-black text-foreground tabular-nums">{completedFocusSessions}</span>
           </div>
 
           <div className="p-4 rounded-2xl bg-card/50 border border-border flex flex-col gap-1">
@@ -185,18 +185,18 @@ export const StatsModal: React.FC<StatsModalProps> = ({ isOpen, onClose }) => {
               <Flame size={14} className="text-amber-400" />
               <span>Consistency</span>
             </div>
-            <span className="text-2xl font-black text-foreground font-mono tabular-nums">{currentStreak}d Streak</span>
+            <span className="text-2xl font-black text-foreground tabular-nums">{currentStreak}d Streak</span>
           </div>
         </div>
 
         {/* 90-Day Consistency Heatmap */}
         <div className="p-4 rounded-2xl bg-card/50 border border-border flex flex-col gap-3">
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2 text-xs font-semibold text-foreground/80">
+            <div className="flex items-center gap-2 text-xs font-bold text-foreground/80">
               <Calendar size={15} className="text-primary" />
               <span>90-Day Consistency Heatmap</span>
             </div>
-            <div className="flex items-center gap-1.5 text-[10px] text-foreground/40">
+            <div className="flex items-center gap-1.5 text-[10px] text-foreground/40 font-light">
               <span>Less</span>
               <span className="w-2.5 h-2.5 rounded-sm bg-white/5 border border-white/5" />
               <span className="w-2.5 h-2.5 rounded-sm bg-primary/20 border border-primary/30" />
@@ -222,12 +222,12 @@ export const StatsModal: React.FC<StatsModalProps> = ({ isOpen, onClose }) => {
 
         {/* Subject Breakdown Distribution */}
         <div className="flex flex-col gap-2.5">
-          <span className="text-xs font-semibold text-foreground/60 uppercase tracking-wider">
+          <span className="text-xs font-bold text-foreground/60 uppercase tracking-wider">
             Subject Distribution
           </span>
 
           {Object.keys(subjectTimeMap).length === 0 ? (
-            <span className="text-xs text-foreground/40 text-center py-2">
+            <span className="text-xs text-foreground/40 text-center py-2 font-light">
               No subject study logs in this timeframe.
             </span>
           ) : (

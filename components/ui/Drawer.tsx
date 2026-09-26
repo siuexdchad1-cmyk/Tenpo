@@ -93,12 +93,12 @@ export const Drawer: React.FC<DrawerProps> = ({
         className={`fixed ${sideStyles[side]} w-full ${width} bg-[#0c1017]/95 backdrop-blur-2xl p-6 shadow-2xl shadow-black/80 flex flex-col z-10 text-foreground outline-none`}
       >
         <div className="flex items-center justify-between pb-4 mb-4 border-b border-white/[0.08]">
-          <div id="drawer-title" className="font-semibold text-lg text-foreground/95 tracking-wide">
+          <div id="drawer-title" className="font-bold text-lg text-foreground/95 tracking-wide leading-none">
             {title}
           </div>
           <button
             onClick={onClose}
-            className="h-10 w-10 min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-xl text-foreground/60 hover:text-foreground hover:bg-white/[0.08] active:scale-[0.96] transition-[transform,background-color,color] duration-150 ease-spring outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="h-9 w-9 inline-flex items-center justify-center rounded-full text-foreground/60 hover:text-foreground hover:bg-white/[0.08] active:scale-95 transition-[transform,background-color,color] duration-fast ease-spring outline-none focus-visible:ring-2 focus-visible:ring-ring"
             aria-label="Close drawer"
           >
             <X size={18} />

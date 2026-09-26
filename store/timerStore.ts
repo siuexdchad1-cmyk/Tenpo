@@ -83,15 +83,21 @@ export const useTimerStore = create<TimerStoreState>()(
       sessions: [],
 
       setMode: (mode) => {
-        const { focusMinutes } = get();
+        const { focusMinutes, shortBreakMinutes, longBreakMinutes, phase } = get();
+        let seconds = focusMinutes * 60;
+        if (phase === 'short_break') seconds = shortBreakMinutes * 60;
+        if (phase === 'long_break') seconds = longBreakMinutes * 60;
+
         set({
           mode,
           isRunning: false,
           targetEndTime: null,
           sessionStartTime: null,
-          secondsRemaining: mode === 'flow' ? 0 : focusMinutes * 60,
+          secondsRemaining: mode === 'flow' ? 0 : seconds,
           flowSecondsElapsed: 0,
         });
+
+        updateDocumentTitle(mode === 'flow' ? '00:00' : formatTime(seconds), phase, false);
       },
 
       setPhase: (phase) => {
@@ -102,24 +108,37 @@ export const useTimerStore = create<TimerStoreState>()(
 
         set({
           phase,
+          mode: 'pomodoro',
           isRunning: false,
           targetEndTime: null,
           sessionStartTime: null,
           secondsRemaining: seconds,
+          flowSecondsElapsed: 0,
         });
+
+        updateDocumentTitle(formatTime(seconds), phase, false);
       },
 
       applyPreset: (presetId) => {
         const preset = TIMER_PRESETS[presetId] || TIMER_PRESETS.deep_work;
+        const { phase, mode } = get();
+        let seconds = preset.focusMin * 60;
+        if (phase === 'short_break') seconds = preset.shortBreakMin * 60;
+        if (phase === 'long_break') seconds = preset.longBreakMin * 60;
+
         set({
           selectedPresetId: preset.id,
           focusMinutes: preset.focusMin,
           shortBreakMinutes: preset.shortBreakMin,
           longBreakMinutes: preset.longBreakMin,
-          secondsRemaining: preset.focusMin * 60,
+          secondsRemaining: mode === 'flow' ? 0 : seconds,
           isRunning: false,
           targetEndTime: null,
+          sessionStartTime: null,
+          flowSecondsElapsed: 0,
         });
+
+        updateDocumentTitle(mode === 'flow' ? '00:00' : formatTime(seconds), phase, false);
       },
 
       setFocusTitle: (currentFocusTitle) => set({ currentFocusTitle }),

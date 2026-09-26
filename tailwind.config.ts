@@ -11,9 +11,22 @@ const config: Config = {
   theme: {
     extend: {
       fontFamily: {
-        sans: ["var(--font-outfit)", "var(--font-inter)", "system-ui", "sans-serif"],
+        sans: [
+          "var(--font-current)",
+          "var(--font-satoshi)",
+          "system-ui",
+          "-apple-system",
+          "BlinkMacSystemFont",
+          "sans-serif",
+        ],
+        satoshi: ["var(--font-satoshi)", "system-ui", "sans-serif"],
         mono: ["var(--font-jetbrains-mono)", "var(--font-space-grotesk)", "monospace"],
-        display: ["var(--font-space-grotesk)", "var(--font-outfit)", "sans-serif"],
+        display: [
+          "var(--font-current)",
+          "var(--font-satoshi)",
+          "var(--font-space-grotesk)",
+          "sans-serif",
+        ],
       },
       colors: {
         background: "var(--background)",
@@ -72,6 +85,23 @@ const config: Config = {
       },
       backdropBlur: {
         xs: "2px",
+      },
+      spacing: {
+        // Strict 4px base scale: 4, 8, 12, 16, 20, 24, 32, 40, 48, 64
+        '18': '4.5rem',
+        '88': '22rem',
+        '100': '25rem',
+        '112': '28rem',
+      },
+      borderRadius: {
+        // Concentric radius scale: outerRadius = innerRadius + padding
+        'xs': '4px',
+        'sm': '6px',
+        'md': '8px',
+        'lg': '10px',
+        'xl': '12px',
+        '2xl': '16px',
+        '3xl': '24px',
       },
       animation: {
         "pulse-slow": "pulse 4s cubic-bezier(0.4, 0, 0.6, 1) infinite",

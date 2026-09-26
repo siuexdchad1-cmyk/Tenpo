@@ -51,7 +51,7 @@ The app must be fully usable with zero signup: timer, sounds, subjects, tasks, a
 
 ## PHASE 6 — AI GOAL-PLANNING ASSISTANT (Gemini, server-side only)
 - `app/api/plan-goal/route.ts`: POST endpoint. Input: `{ goalText, userId }`. Uses `@google/generative-ai` with `GEMINI_API_KEY` read from a server-only environment variable — never expose this key to the client bundle.
-- Model: `gemini-2.0-flash` (cheap/fast; note in a comment that the exact current Flash model name should be double-checked against Google AI Studio's model list at build time, since naming changes).
+- Model: `gemini-1.5-flash` (lightweight, low-demand, cost-effective Flash model; configurable via GEMINI_MODEL).
 - Use `responseMimeType: "application/json"` with an explicit `responseSchema` forcing output shape `{ subject: string, topics: [{ name: string, estimatedHours: number }] }` (4-10 topics) — no manual string parsing of loose text.
 - BEFORE calling Gemini: check and increment a per-user daily counter in the `ai_usage` table; reject with a friendly "come back tomorrow" response past a configurable free-tier cap (default 5/day). This cap must exist before anything else in this phase — it is the primary cost-control mechanism.
 - Client-side: a simple "What's your goal?" input in a modal that calls this route, then writes the returned plan into `subjectStore`/`topics` (and Supabase if signed in) as a ready-made subject + topic checklist the user can immediately start studying against.

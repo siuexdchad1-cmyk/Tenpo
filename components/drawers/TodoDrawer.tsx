@@ -6,6 +6,7 @@ import { Progress } from '../ui/Progress';
 import { useSubjectStore, Subject } from '../../store/subjectStore';
 import { useTaskStore, TaskItem } from '../../store/taskStore';
 import { useTimerStore } from '../../store/timerStore';
+import { useSubscriptionStore } from '../../store/subscriptionStore';
 import {
   CheckCircle2,
   Circle,
@@ -16,23 +17,39 @@ import {
   Clock,
   Sparkles,
   Check,
+  AlertTriangle,
 } from 'lucide-react';
 
 interface TodoDrawerProps {
   isOpen: boolean;
   onClose: () => void;
   onOpenGoalPlanner: () => void;
+  onOpenUpgrade?: () => void;
 }
 
-export const TodoDrawer: React.FC<TodoDrawerProps> = ({ isOpen, onClose, onOpenGoalPlanner }) => {
+export const TodoDrawer: React.FC<TodoDrawerProps> = ({
+  isOpen,
+  onClose,
+  onOpenGoalPlanner,
+  onOpenUpgrade,
+}) => {
   const { subjects, topics, addSubject, deleteSubject, toggleTopic, addTopic } = useSubjectStore();
-  const { tasks, selectedTaskId, addTask, deleteTask, setSelectedTaskId } = useTaskStore();
+  const {
+    tasks,
+    selectedTaskId,
+    addTask,
+    deleteTask,
+    setSelectedTaskId,
+    toggleTaskCommitment,
+  } = useTaskStore();
   const { sessions, setFocusTitle, setActiveSubjectId, setActiveTaskId } = useTimerStore();
+  const { isPro } = useSubscriptionStore();
 
   const [activeTab, setActiveTab] = useState<'tasks' | 'subjects'>('tasks');
   const [newTaskTitle, setNewTaskTitle] = useState('');
   const [newTaskSubjectId, setNewTaskSubjectId] = useState<string>('');
   const [newTaskPomodoros, setNewTaskPomodoros] = useState<number>(2);
+  const [newIsCommitted, setNewIsCommitted] = useState<boolean>(false);
 
   // New Subject form state
   const [newSubName, setNewSubName] = useState('');
@@ -42,6 +59,19 @@ export const TodoDrawer: React.FC<TodoDrawerProps> = ({ isOpen, onClose, onOpenG
 
   // Topic input state per subject
   const [newTopicNames, setNewTopicNames] = useState<Record<string, string>>({});
+
+  const handleAITap = () => {
+    onClose();
+    if (isPro) {
+      onOpenGoalPlanner();
+    } else {
+      if (onOpenUpgrade) {
+        onOpenUpgrade();
+      } else {
+        onOpenGoalPlanner();
+      }
+    }
+  };
 
   // DERIVED Progress calculation from session logs (never redundant)
   const getSubjectProgress = (subjectId: string, goalHours: number) => {
@@ -63,9 +93,11 @@ export const TodoDrawer: React.FC<TodoDrawerProps> = ({ isOpen, onClose, onOpenG
     const task = addTask(
       newTaskTitle.trim(),
       newTaskSubjectId || null,
-      Number(newTaskPomodoros) || 2
+      Number(newTaskPomodoros) || 2,
+      newIsCommitted
     );
     setNewTaskTitle('');
+    setNewIsCommitted(false);
     // Automatically select newly created task
     handleSelectTask(task);
   };
@@ -100,7 +132,7 @@ export const TodoDrawer: React.FC<TodoDrawerProps> = ({ isOpen, onClose, onOpenG
           <div className="flex items-center gap-2">
             <button
               onClick={() => setActiveTab('tasks')}
-              className={`min-h-[36px] px-3.5 py-1.5 rounded-xl text-xs font-semibold active:scale-[0.96] transition-[transform,background-color,color] duration-150 ease-spring outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+              className={`min-h-[36px] px-3.5 py-1.5 rounded-xl text-xs font-medium active:scale-[0.96] transition-[transform,background-color,color] duration-150 ease-spring outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                 activeTab === 'tasks'
                   ? 'bg-white/20 text-foreground shadow-md'
                   : 'text-foreground/60 hover:text-foreground hover:bg-white/5'
@@ -110,7 +142,7 @@ export const TodoDrawer: React.FC<TodoDrawerProps> = ({ isOpen, onClose, onOpenG
             </button>
             <button
               onClick={() => setActiveTab('subjects')}
-              className={`min-h-[36px] px-3.5 py-1.5 rounded-xl text-xs font-semibold active:scale-[0.96] transition-[transform,background-color,color] duration-150 ease-spring outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+              className={`min-h-[36px] px-3.5 py-1.5 rounded-xl text-xs font-medium active:scale-[0.96] transition-[transform,background-color,color] duration-150 ease-spring outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                 activeTab === 'subjects'
                   ? 'bg-white/20 text-foreground shadow-md'
                   : 'text-foreground/60 hover:text-foreground hover:bg-white/5'
@@ -121,15 +153,17 @@ export const TodoDrawer: React.FC<TodoDrawerProps> = ({ isOpen, onClose, onOpenG
           </div>
 
           <button
-            onClick={() => {
-              onClose();
-              onOpenGoalPlanner();
-            }}
-            className="min-h-[36px] flex items-center gap-1.5 text-xs text-primary hover:text-primary-hover bg-primary/10 hover:bg-primary/20 px-3 py-1.5 rounded-xl border border-primary/30 active:scale-[0.96] transition-[transform,background-color,color] duration-150 ease-spring outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            onClick={handleAITap}
+            className="min-h-[36px] flex items-center gap-1.5 text-xs text-primary hover:text-primary-hover bg-primary/10 hover:bg-primary/20 px-3 py-1.5 rounded-xl border border-primary/30 active:scale-[0.96] transition-[transform,background-color,color] duration-150 ease-spring outline-none focus-visible:ring-2 focus-visible:ring-ring font-medium"
             title="Generate structured study plan using Gemini"
           >
             <Sparkles size={13} />
             <span>AI Syllabus</span>
+            {!isPro && (
+              <span className="text-[9px] px-1 py-0.2 rounded bg-primary/20 text-primary font-bold">
+                PRO
+              </span>
+            )}
           </button>
         </div>
 
@@ -176,17 +210,33 @@ export const TodoDrawer: React.FC<TodoDrawerProps> = ({ isOpen, onClose, onOpenG
                 <button
                   type="submit"
                   disabled={!newTaskTitle.trim()}
-                  className="min-h-[36px] px-4 py-2 bg-primary hover:bg-primary-hover active:scale-[0.96] disabled:opacity-40 text-primary-foreground text-xs font-bold rounded-xl shadow-lg transition-[transform,background-color] duration-150 ease-spring"
+                  className="min-h-[36px] px-4 py-2 bg-primary hover:bg-primary-hover active:scale-[0.96] disabled:opacity-40 text-primary-foreground text-xs font-medium rounded-xl shadow-lg transition-[transform,background-color] duration-150 ease-spring"
                 >
                   Add
                 </button>
+              </div>
+
+              {/* Day Commitment Checkbox */}
+              <div className="flex items-center justify-between pt-1 border-t border-white/5">
+                <label className="flex items-center gap-2 cursor-pointer select-none text-xs text-foreground/70 hover:text-foreground">
+                  <input
+                    type="checkbox"
+                    checked={newIsCommitted}
+                    onChange={(e) => setNewIsCommitted(e.target.checked)}
+                    className="rounded border-white/20 text-primary focus:ring-0 focus:ring-offset-0 bg-white/5"
+                  />
+                  <span className="flex items-center gap-1">
+                    <Target size={13} className="text-amber-400" />
+                    <span>Commit for today (explicit goal, -25 pts if missed)</span>
+                  </span>
+                </label>
               </div>
             </form>
 
             {/* Tasks List */}
             <div className="flex flex-col gap-2">
               {tasks.length === 0 ? (
-                <div className="py-8 text-center text-white/40 text-sm">
+                <div className="py-8 text-center text-foreground/40 text-sm font-light">
                   No tasks added yet. Add one above to start tracking!
                 </div>
               ) : (
@@ -249,17 +299,47 @@ export const TodoDrawer: React.FC<TodoDrawerProps> = ({ isOpen, onClose, onOpenG
                             <span className="text-[11px] text-foreground/40 tabular-nums">
                               {task.completedPomodoros} / {task.estimatedPomodoros} 🍅
                             </span>
+
+                            {task.isCommitted && (
+                              <span className="flex items-center gap-1 text-[10px] font-semibold text-amber-300 bg-amber-500/15 border border-amber-500/30 px-1.5 py-0.2 rounded-md">
+                                <Target size={11} className="text-amber-400" />
+                                <span>Committed</span>
+                              </span>
+                            )}
                           </div>
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                      <div className="flex items-center gap-1.5">
+                        {/* Commitment toggle button */}
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            toggleTaskCommitment(task.id);
+                          }}
+                          className={`h-8 px-2 rounded-lg text-[11px] font-medium flex items-center gap-1 active:scale-[0.96] transition-all ${
+                            task.isCommitted
+                              ? 'text-amber-400 bg-amber-500/10 hover:bg-amber-500/20'
+                              : 'text-foreground/40 hover:text-foreground/80 hover:bg-white/5 opacity-0 group-hover:opacity-100'
+                          }`}
+                          title={
+                            task.isCommitted
+                              ? 'Committed for today (-25 pts if broken). Click to cancel.'
+                              : 'Commit as today\'s target'
+                          }
+                        >
+                          <Target size={13} />
+                          <span className="hidden sm:inline">
+                            {task.isCommitted ? 'Committed' : 'Commit'}
+                          </span>
+                        </button>
+
                         <button
                           onClick={(e) => {
                             e.stopPropagation();
                             deleteTask(task.id);
                           }}
-                          className="h-8 w-8 min-h-[32px] min-w-[32px] inline-flex items-center justify-center text-foreground/40 hover:text-rose-400 rounded-lg hover:bg-rose-500/10 active:scale-[0.96] transition-[transform,color,background-color] duration-150 ease-spring"
+                          className="h-8 w-8 min-h-[32px] min-w-[32px] inline-flex items-center justify-center text-foreground/40 hover:text-rose-400 rounded-lg hover:bg-rose-500/10 active:scale-[0.96] transition-[transform,color,background-color] duration-150 ease-spring opacity-0 group-hover:opacity-100"
                           title="Delete task"
                         >
                           <Trash2 size={15} />
@@ -276,7 +356,7 @@ export const TodoDrawer: React.FC<TodoDrawerProps> = ({ isOpen, onClose, onOpenG
         {/* --- SUBJECTS & TOPICS VIEW --- */}
         {activeTab === 'subjects' && (
           <div className="flex flex-col gap-5">
-            {/* Add Subject Accordion */}
+            {/* Add Subject Accordion & Secondary AI Planner Entry */}
             {isAddingSubject ? (
               <form onSubmit={handleCreateSubject} className="p-4 rounded-2xl bg-white/[0.04] border border-white/10 flex flex-col gap-3 shadow-md">
                 <span className="text-xs font-semibold text-foreground/80">Add New Subject</span>
@@ -327,13 +407,25 @@ export const TodoDrawer: React.FC<TodoDrawerProps> = ({ isOpen, onClose, onOpenG
                 </div>
               </form>
             ) : (
-              <button
-                onClick={() => setIsAddingSubject(true)}
-                className="min-h-[44px] flex items-center justify-center gap-2 p-3 rounded-2xl border border-dashed border-white/20 hover:border-white/40 text-foreground/70 hover:text-foreground text-xs font-semibold active:scale-[0.96] transition-[transform,border-color,background-color] duration-150 ease-spring hover:bg-white/[0.02]"
-              >
-                <Plus size={15} />
-                <span>Create New Subject</span>
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => setIsAddingSubject(true)}
+                  className="flex-1 min-h-[44px] flex items-center justify-center gap-2 p-3 rounded-2xl border border-dashed border-white/20 hover:border-white/40 text-foreground/70 hover:text-foreground text-xs font-semibold active:scale-[0.96] transition-[transform,border-color,background-color] duration-150 ease-spring hover:bg-white/[0.02]"
+                >
+                  <Plus size={15} />
+                  <span>Create New Subject</span>
+                </button>
+
+                {/* Secondary AI Planner Entry inside Subject creation flow */}
+                <button
+                  onClick={handleAITap}
+                  className="min-h-[44px] flex items-center gap-1.5 px-4 rounded-2xl border border-primary/30 hover:border-primary/50 bg-primary/10 hover:bg-primary/20 text-primary text-xs font-semibold active:scale-[0.96] transition-all"
+                  title="Generate syllabus automatically with Gemini"
+                >
+                  <Sparkles size={14} />
+                  <span>Plan with AI</span>
+                </button>
+              </div>
             )}
 
             {/* Subjects List */}

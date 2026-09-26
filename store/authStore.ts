@@ -165,8 +165,6 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
           currentStreak: rankState.currentStreak,
           longestStreak: rankState.longestStreak,
           lastActiveDate: rankState.lastActiveDate,
-          shieldUntil: rankState.shieldUntil,
-          restTokens: rankState.restTokens,
           history: rankState.history,
           logs: rankState.logs,
         },

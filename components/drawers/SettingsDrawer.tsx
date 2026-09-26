@@ -6,6 +6,7 @@ import { Slider } from '../ui/Slider';
 import { useSettingsStore, AppTheme, AppFont } from '../../store/settingsStore';
 import { useTimerStore } from '../../store/timerStore';
 import { useRankStore } from '../../store/rankStore';
+import { useSubscriptionStore, PRICING_CONFIG } from '../../store/subscriptionStore';
 import { BACKGROUND_PRESETS } from '../../lib/backgrounds';
 import { TIMER_PRESETS } from '../../lib/timer';
 import { audioManager, ChimeSoundId } from '../../lib/audio';
@@ -19,14 +20,20 @@ import {
   Check,
   BellRing,
   Play,
+  Sparkles,
+  Zap,
+  ShieldCheck,
 } from 'lucide-react';
 
 interface SettingsDrawerProps {
   isOpen: boolean;
   onClose: () => void;
+  onOpenGoalPlanner?: () => void;
+  onOpenUpgrade?: () => void;
 }
 
 const FONTS: { id: AppFont; name: string }[] = [
+  { id: 'Satoshi', name: 'Satoshi (Variable)' },
   { id: 'Outfit', name: 'Outfit (Modern)' },
   { id: 'Inter', name: 'Inter (Clean)' },
   { id: 'Space Grotesk', name: 'Space Grotesk (Tech)' },
@@ -36,7 +43,12 @@ const FONTS: { id: AppFont; name: string }[] = [
   { id: 'Poppins', name: 'Poppins (Geometric)' },
 ];
 
-export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({ isOpen, onClose }) => {
+export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
+  isOpen,
+  onClose,
+  onOpenGoalPlanner,
+  onOpenUpgrade,
+}) => {
   const {
     theme,
     font,
@@ -58,6 +70,17 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({ isOpen, onClose 
 
   const { selectedPresetId: timerPresetId, applyPreset } = useTimerStore();
   const { dailyGoalMinutes, setDailyGoalMinutes } = useRankStore();
+  const { isPro, toggleDevPro } = useSubscriptionStore();
+
+  const handleLaunchAI = () => {
+    onClose();
+    if (isPro) {
+      if (onOpenGoalPlanner) onOpenGoalPlanner();
+    } else {
+      if (onOpenUpgrade) onOpenUpgrade();
+      else if (onOpenGoalPlanner) onOpenGoalPlanner();
+    }
+  };
 
   const testChime = (chime: ChimeSoundId) => {
     audioManager.initOnGesture();
@@ -75,9 +98,52 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({ isOpen, onClose 
   return (
     <Drawer isOpen={isOpen} onClose={onClose} title="Settings & Appearance" side="right" width="max-w-md">
       <div className="flex flex-col gap-6 text-foreground">
-        {/* 1. Timer Presets */}
+        {/* 1. Tenpo Pro & AI Assistant (Secondary Entry Location) */}
+        <div className="p-4 rounded-2xl bg-primary/10 border border-primary/25 flex flex-col gap-3 shadow-md">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Sparkles size={16} className="text-primary" />
+              <span className="text-xs font-bold text-foreground">Tenpo Pro & AI Assistant</span>
+            </div>
+            <span
+              className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                isPro
+                  ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
+                  : 'bg-white/10 text-foreground/60'
+              }`}
+            >
+              {isPro ? 'PRO ACTIVE' : 'FREE TIER'}
+            </span>
+          </div>
+
+          <p className="text-xs text-foreground/70 leading-relaxed">
+            Gemini-powered study syllabus generation and seamless multi-device cloud sync.
+            Timer, ranks, sounds, and stats remain 100% free forever.
+          </p>
+
+          <div className="flex items-center justify-between gap-2 pt-1 border-t border-primary/20">
+            <button
+              onClick={handleLaunchAI}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-primary hover:bg-primary-hover active:scale-[0.96] text-primary-foreground text-xs font-semibold shadow-md transition-all"
+            >
+              <Sparkles size={13} />
+              <span>Plan with AI</span>
+            </button>
+
+            <button
+              onClick={toggleDevPro}
+              className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 active:scale-[0.96] text-foreground/70 hover:text-foreground text-[11px] font-medium transition-all"
+              title="Toggle dev flag to test Pro vs Free paywall"
+            >
+              <Zap size={12} className="text-amber-400" />
+              <span>[Dev] {isPro ? 'Deactivate Pro' : 'Activate Pro'}</span>
+            </button>
+          </div>
+        </div>
+
+        {/* 2. Timer Presets */}
         <div className="flex flex-col gap-2.5">
-          <div className="flex items-center gap-2 text-xs font-semibold text-foreground/80">
+          <div className="flex items-center gap-2 text-xs font-bold text-foreground/80">
             <Clock size={15} className="text-primary" />
             <span>Pacing & Timer Presets</span>
           </div>
@@ -90,12 +156,12 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({ isOpen, onClose 
                   onClick={() => applyPreset(p.id)}
                   className={`p-3 rounded-2xl border text-left flex flex-col active:scale-[0.96] transition-[transform,background-color,border-color] duration-150 ease-spring outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                     isSelected
-                      ? 'bg-primary/20 border-primary text-foreground font-semibold shadow-md'
+                      ? 'bg-primary/20 border-primary text-foreground font-medium shadow-md'
                       : 'bg-white/[0.03] border-white/10 hover:border-white/20 text-foreground/70'
                   }`}
                 >
-                  <span className="text-xs font-semibold">{p.name}</span>
-                  <span className="text-[10px] text-foreground/40 mt-1 tabular-nums">
+                  <span className="text-xs font-medium">{p.name}</span>
+                  <span className="text-[10px] text-foreground/40 mt-1 font-light tabular-nums">
                     {p.focusMin}m focus • {p.shortBreakMin}m break
                   </span>
                 </button>
@@ -104,10 +170,10 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({ isOpen, onClose 
           </div>
         </div>
 
-        {/* 2. Daily Study Goal (Rank RP calibration) */}
+        {/* 3. Daily Study Goal (Rank RP calibration) */}
         <div className="p-4 rounded-2xl bg-white/[0.03] border border-white/10 flex flex-col gap-3 shadow-md">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-foreground/90">Daily Goal Target</span>
+            <span className="text-xs font-bold text-foreground/90">Daily Goal Target (+10 RP bonus)</span>
             <span className="text-xs font-mono text-primary font-bold tabular-nums">
               {dailyGoalMinutes} min/day
             </span>
@@ -117,7 +183,7 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({ isOpen, onClose 
               <button
                 key={mins}
                 onClick={() => setDailyGoalMinutes(mins)}
-                className={`py-2 rounded-xl text-xs font-semibold border active:scale-[0.96] transition-[transform,background-color,border-color,color] duration-150 ease-spring tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                className={`py-2 rounded-xl text-xs font-medium border active:scale-[0.96] transition-[transform,background-color,border-color,color] duration-150 ease-spring tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                   dailyGoalMinutes === mins
                     ? 'bg-primary text-primary-foreground border-primary/50 shadow-md font-bold'
                     : 'bg-white/5 border-white/10 text-foreground/60 hover:text-foreground'
@@ -129,12 +195,12 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({ isOpen, onClose 
           </div>
         </div>
 
-        {/* 3. Dark Overlay Slider */}
+        {/* 4. Dark Overlay Slider */}
         <div className="p-4 rounded-2xl bg-white/[0.03] border border-white/10 flex flex-col gap-2.5 shadow-md">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Sliders size={15} className="text-primary" />
-              <span className="text-xs font-semibold text-foreground/90">Dark Overlay Tint</span>
+              <span className="text-xs font-bold text-foreground/90">Dark Overlay Tint</span>
             </div>
             <span className="text-xs font-mono text-foreground/60 tabular-nums">
               {Math.round(overlayOpacity * 100)}%
@@ -150,9 +216,9 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({ isOpen, onClose 
           />
         </div>
 
-        {/* 4. Background Presets */}
+        {/* 5. Background Presets */}
         <div className="flex flex-col gap-3">
-          <div className="flex items-center gap-2 text-xs font-semibold text-foreground/80">
+          <div className="flex items-center gap-2 text-xs font-bold text-foreground/80">
             <ImageIcon size={15} className="text-primary" />
             <span>Background Scenery</span>
           </div>
@@ -203,9 +269,9 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({ isOpen, onClose 
           </div>
         </div>
 
-        {/* 5. Typography Font Picker */}
+        {/* 6. Typography Font Picker */}
         <div className="flex flex-col gap-2.5">
-          <div className="flex items-center gap-2 text-xs font-semibold text-foreground/80">
+          <div className="flex items-center gap-2 text-xs font-bold text-foreground/80">
             <Type size={15} className="text-primary" />
             <span>Typography</span>
           </div>
@@ -217,7 +283,7 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({ isOpen, onClose 
                 className={`p-2.5 rounded-xl border text-left text-xs transition-[transform,background-color,border-color,color] duration-150 ease-spring active:scale-[0.96] ${
                   font === f.id
                     ? 'bg-primary/20 border-primary/40 text-primary font-medium ring-1 ring-primary/20'
-                    : 'bg-white/[0.03] border-white/10 text-foreground/60 hover:text-foreground'
+                    : 'bg-white/[0.03] border-white/10 text-foreground/60 hover:text-foreground font-medium'
                 }`}
               >
                 {f.name}
@@ -226,9 +292,9 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({ isOpen, onClose 
           </div>
         </div>
 
-        {/* 6. End-of-Session Chimes (Synthesized) */}
+        {/* 7. End-of-Session Chimes (Synthesized) */}
         <div className="flex flex-col gap-2.5">
-          <div className="flex items-center gap-2 text-xs font-semibold text-foreground/80">
+          <div className="flex items-center gap-2 text-xs font-bold text-foreground/80">
             <BellRing size={15} className="text-primary" />
             <span>Session Completion Chime</span>
           </div>
@@ -252,7 +318,7 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({ isOpen, onClose 
               >
                 <button
                   onClick={() => setChimeSound(chime.id)}
-                  className="flex-1 text-left py-0.5 active:scale-[0.98] transition-transform duration-150 ease-spring"
+                  className="flex-1 text-left py-0.5 font-medium active:scale-[0.98] transition-transform duration-150 ease-spring"
                 >
                   {chime.label}
                 </button>
@@ -268,11 +334,11 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({ isOpen, onClose 
           </div>
         </div>
 
-        {/* 7. Zen Mode Toggle */}
+        {/* 8. Zen Mode Toggle */}
         <div className="p-4 rounded-2xl bg-card/40 border border-border flex items-center justify-between">
           <div className="flex flex-col">
-            <span className="text-xs font-semibold text-foreground/90">Zen Inactivity Fade</span>
-            <span className="text-[10px] text-foreground/40">
+            <span className="text-xs font-bold text-foreground/90">Zen Inactivity Fade</span>
+            <span className="text-[10px] text-foreground/40 font-light">
               Fade all UI except the timer after 4s of mouse inactivity
             </span>
           </div>
