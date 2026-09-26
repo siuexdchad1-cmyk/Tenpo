@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { Modal } from '../ui/Modal';
+import { Progress } from '../ui/Progress';
 import { useRankStore } from '../../store/rankStore';
 import { Shield, Flame, Award, Sparkles, TrendingUp, HelpCircle } from 'lucide-react';
 
@@ -36,10 +37,10 @@ export const RankModal: React.FC<RankModalProps> = ({ isOpen, onClose }) => {
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} title="Competitive Study Rank" maxWidth="max-w-xl">
-      <div className="flex flex-col gap-6 text-white">
-        {/* 1. Valorant-Style Rank Header Card */}
+      <div className="flex flex-col gap-6 text-foreground">
+        {/* 1. Valorant-Style Rank Header Card with Restrained Glow Pulse */}
         <div
-          className="relative overflow-hidden p-6 rounded-3xl border flex items-center justify-between shadow-2xl"
+          className="relative overflow-hidden p-6 rounded-3xl border flex items-center justify-between shadow-2xl transition-[box-shadow,border-color] duration-500"
           style={{
             backgroundColor: `${rankInfo.badgeColor}12`,
             borderColor: `${rankInfo.badgeColor}40`,
@@ -49,7 +50,7 @@ export const RankModal: React.FC<RankModalProps> = ({ isOpen, onClose }) => {
           {/* Rank Badge & Tier */}
           <div className="flex items-center gap-4 z-10">
             <div
-              className="p-4 rounded-2xl border shadow-xl flex items-center justify-center relative"
+              className="p-4 rounded-2xl border shadow-xl flex items-center justify-center relative animate-badge-pulse"
               style={{
                 backgroundColor: `${rankInfo.badgeColor}25`,
                 borderColor: `${rankInfo.badgeColor}60`,
@@ -65,7 +66,7 @@ export const RankModal: React.FC<RankModalProps> = ({ isOpen, onClose }) => {
               <span className="text-2xl font-black tracking-wide" style={{ color: rankInfo.badgeColor }}>
                 {rankInfo.tier.toUpperCase()} {rankInfo.tier === 'Radiant' ? '' : rankInfo.division}
               </span>
-              <span className="text-xs text-white/60 font-medium">
+              <span className="text-xs text-foreground/60 font-medium tabular-nums">
                 {rankInfo.totalRp} Total Rank Rating (RP)
               </span>
             </div>
@@ -75,33 +76,32 @@ export const RankModal: React.FC<RankModalProps> = ({ isOpen, onClose }) => {
           <div className="flex flex-col items-end gap-1.5 z-10">
             <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-300">
               <Flame size={16} className="fill-amber-400 text-amber-400" />
-              <span className="text-xs font-bold">{currentStreak} Day Streak</span>
+              <span className="text-xs font-bold tabular-nums">{currentStreak} Day Streak</span>
             </div>
-            <span className="text-[10px] text-white/40">
+            <span className="text-[10px] text-foreground/40 tabular-nums">
               Longest: {longestStreak}d • {restTokens} Rest Token
             </span>
           </div>
         </div>
 
-        {/* 2. RP Progress to Next Division */}
+        {/* 2. RP Progress to Next Division using themed Progress component */}
         <div className="flex flex-col gap-2">
           <div className="flex items-center justify-between text-xs">
-            <span className="text-white/60">Division Progression</span>
-            <span className="font-mono text-white/90 font-semibold">
+            <span className="text-foreground/60">Division Progression</span>
+            <span className="font-mono text-foreground/90 font-semibold tabular-nums">
               {rankInfo.rpInDivision} / 100 RP
             </span>
           </div>
 
-          <div className="w-full bg-white/10 h-3 rounded-full overflow-hidden p-0.5 border border-white/5">
-            <div
-              className="h-full rounded-full transition-all duration-700 shadow-md"
-              style={{
-                width: `${rankInfo.rpInDivision}%`,
-                backgroundColor: rankInfo.badgeColor,
-              }}
-            />
-          </div>
-          <span className="text-[11px] text-white/40">
+          <Progress
+            value={rankInfo.rpInDivision}
+            max={100}
+            barColor={rankInfo.badgeColor}
+            glow
+            className="h-3"
+          />
+
+          <span className="text-[11px] text-foreground/40 tabular-nums">
             Earn +{100 - rankInfo.rpInDivision} RP to rank up to{' '}
             {rankInfo.division === 3 ? 'the next tier' : `Division ${rankInfo.division + 1}`}
           </span>
@@ -110,11 +110,11 @@ export const RankModal: React.FC<RankModalProps> = ({ isOpen, onClose }) => {
         {/* 3. 30-Day RP History Line Chart */}
         <div className="p-4 rounded-2xl bg-white/[0.03] border border-white/10 flex flex-col gap-3">
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2 text-xs font-semibold text-white/80">
-              <TrendingUp size={15} className="text-indigo-400" />
+            <div className="flex items-center gap-2 text-xs font-semibold text-foreground/80">
+              <TrendingUp size={15} className="text-primary" />
               <span>30-Day RP Trajectory</span>
             </div>
-            <span className="text-[10px] text-white/40">Daily study updates</span>
+            <span className="text-[10px] text-foreground/40">Daily study updates</span>
           </div>
 
           <div className="w-full overflow-x-auto py-2">
@@ -152,31 +152,31 @@ export const RankModal: React.FC<RankModalProps> = ({ isOpen, onClose }) => {
 
         {/* 4. Gain / Loss Audit Log with Reasons */}
         <div className="flex flex-col gap-2.5">
-          <span className="text-xs font-semibold text-white/60 uppercase tracking-wider">
+          <span className="text-xs font-semibold text-foreground/60 uppercase tracking-wider">
             Recent RP Events & Multipliers
           </span>
 
           <div className="flex flex-col gap-1.5 max-h-40 overflow-y-auto pr-1">
             {logs.length === 0 ? (
-              <span className="text-xs text-white/40 text-center py-4">No RP events recorded yet.</span>
+              <span className="text-xs text-foreground/40 text-center py-4">No RP events recorded yet.</span>
             ) : (
               logs.map((log) => (
                 <div
                   key={log.id}
-                  className="flex items-center justify-between p-2.5 rounded-xl bg-white/[0.02] border border-white/5 text-xs"
+                  className="flex items-center justify-between p-2.5 rounded-xl bg-card/40 border border-border text-xs"
                 >
                   <div className="flex flex-col">
-                    <span className="text-white/80 font-medium">{log.reason}</span>
-                    <span className="text-[10px] text-white/40">{log.date}</span>
+                    <span className="text-foreground/80 font-medium">{log.reason}</span>
+                    <span className="text-[10px] text-foreground/40 font-mono tabular-nums">{log.date}</span>
                   </div>
 
                   <span
-                    className={`font-mono font-bold ${
+                    className={`font-mono tabular-nums font-bold ${
                       log.deltaRp > 0
                         ? 'text-emerald-400'
                         : log.deltaRp < 0
-                        ? 'text-rose-400'
-                        : 'text-white/50'
+                        ? 'text-destructive'
+                        : 'text-foreground/50'
                     }`}
                   >
                     {log.deltaRp > 0 ? `+${log.deltaRp}` : log.deltaRp} RP

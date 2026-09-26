@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { X } from 'lucide-react';
 
 interface ModalProps {
@@ -16,33 +16,84 @@ export const Modal: React.FC<ModalProps> = ({
   children,
   maxWidth = 'max-w-xl',
 }) => {
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+
   useEffect(() => {
+    if (!isOpen) return;
+
+    // Save previous active element to restore upon close
+    const previousActiveElement = document.activeElement as HTMLElement | null;
+
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && isOpen) onClose();
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        onClose();
+        return;
+      }
+
+      // Simple, robust focus trap
+      if (e.key === 'Tab' && dialogRef.current) {
+        const focusable = dialogRef.current.querySelectorAll<HTMLElement>(
+          'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+        );
+        if (focusable.length === 0) return;
+
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
     };
+
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+
+    // Initial focus on dialog
+    const timer = setTimeout(() => {
+      dialogRef.current?.focus();
+    }, 50);
+
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener('keydown', handleKeyDown);
+      previousActiveElement?.focus();
+    };
   }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 overflow-y-auto">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="modal-title"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 overflow-y-auto"
+    >
       {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-black/75 backdrop-blur-md transition-opacity duration-300 animate-fade-in"
+        className="fixed inset-0 bg-black/75 backdrop-blur-md transition-opacity duration-250 animate-fade-in"
         onClick={onClose}
+        aria-hidden="true"
       />
 
-      {/* Modal Dialog */}
+      {/* Modal Dialog Card */}
       <div
-        className={`relative w-full ${maxWidth} bg-[#0d1117]/95 border border-white/15 rounded-3xl p-6 shadow-2xl z-10 animate-scale-up text-white overflow-hidden`}
+        ref={dialogRef}
+        tabIndex={-1}
+        className={`relative w-full ${maxWidth} bg-[#0c1017]/95 border border-white/12 rounded-3xl p-6 shadow-2xl shadow-black/80 z-10 animate-scale-up text-foreground outline-none overflow-hidden`}
       >
-        <div className="flex items-center justify-between pb-4 mb-4 border-b border-white/10">
-          <div className="font-semibold text-lg text-white/95">{title}</div>
+        <div className="flex items-center justify-between pb-4 mb-4 border-b border-white/[0.08]">
+          <div id="modal-title" className="font-semibold text-lg text-foreground/95 tracking-wide">
+            {title}
+          </div>
           <button
             onClick={onClose}
-            className="p-2 rounded-xl text-white/60 hover:text-white hover:bg-white/10 transition-colors"
+            className="h-10 w-10 min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-xl text-foreground/60 hover:text-foreground hover:bg-white/[0.08] active:scale-[0.96] transition-[transform,background-color,color] duration-150 ease-spring outline-none focus-visible:ring-2 focus-visible:ring-ring"
             aria-label="Close dialog"
           >
             <X size={18} />

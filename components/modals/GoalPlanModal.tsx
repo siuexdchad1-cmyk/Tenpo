@@ -92,36 +92,36 @@ export const GoalPlanModal: React.FC<GoalPlanModalProps> = ({
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} title="AI Goal-Planning Assistant (Gemini)" maxWidth="max-w-lg">
-      <div className="flex flex-col gap-5 text-white">
+      <div className="flex flex-col gap-5 text-foreground">
         {!planResult ? (
           <form onSubmit={handleGeneratePlan} className="flex flex-col gap-4">
-            <p className="text-xs text-white/60 leading-relaxed">
+            <p className="text-xs text-foreground/60 leading-relaxed">
               Describe what skill, topic, or exam you want to master. Powered by Google Gemini,
               Tenpo will generate a structured checklist of 4–10 progressive topics with estimated
               study hours.
             </p>
 
             {errorMsg && (
-              <div className="p-3 rounded-xl bg-rose-500/20 border border-rose-500/30 text-rose-300 text-xs">
+              <div className="p-3 rounded-xl bg-destructive/20 border border-destructive/30 text-destructive text-xs">
                 {errorMsg}
               </div>
             )}
 
             <div className="flex flex-col gap-1.5">
-              <label className="text-[11px] font-semibold text-white/70">What is your learning goal?</label>
+              <label className="text-[11px] font-semibold text-foreground/70">What is your learning goal?</label>
               <textarea
                 rows={3}
                 placeholder="e.g. Master TypeScript and Next.js App Router for full-stack engineering"
                 value={goalText}
                 onChange={(e) => setGoalText(e.target.value)}
-                className="w-full p-3 rounded-2xl bg-white/[0.05] border border-white/15 text-sm text-white placeholder-white/30 outline-none focus:border-indigo-400 resize-none shadow-inner"
+                className="w-full p-3 rounded-2xl bg-card/60 border border-border text-sm text-foreground placeholder-foreground/30 outline-none focus:border-primary/50 focus:ring-1 focus:ring-primary/20 resize-none shadow-inner transition-[border-color,box-shadow] duration-150"
               />
             </div>
 
             <button
               type="submit"
               disabled={loading || !goalText.trim()}
-              className="flex items-center justify-center gap-2 py-3 rounded-2xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 disabled:opacity-50 text-white text-xs font-bold shadow-lg shadow-indigo-600/30 transition-all"
+              className="flex items-center justify-center gap-2 py-3 px-4 rounded-2xl bg-primary hover:bg-primary/90 disabled:opacity-50 text-primary-foreground text-xs font-bold shadow-lg shadow-primary/20 active:scale-[0.96] transition-[transform,background-color,box-shadow] duration-150 ease-spring min-h-[44px] cursor-pointer disabled:cursor-not-allowed"
             >
               {loading ? (
                 <>
@@ -139,48 +139,48 @@ export const GoalPlanModal: React.FC<GoalPlanModalProps> = ({
         ) : (
           /* Preview and Apply Generated Plan */
           <div className="flex flex-col gap-4">
-            <div className="p-4 rounded-2xl bg-indigo-600/15 border border-indigo-500/30 flex items-center justify-between">
+            <div className="p-4 rounded-2xl bg-primary/10 border border-primary/30 flex items-center justify-between">
               <div className="flex items-center gap-2.5">
-                <BookOpen size={20} className="text-indigo-400" />
+                <BookOpen size={20} className="text-primary" />
                 <div className="flex flex-col">
-                  <span className="text-[10px] text-indigo-300 font-semibold uppercase tracking-wider">
+                  <span className="text-[10px] text-primary font-semibold uppercase tracking-wider">
                     Generated Subject
                   </span>
-                  <span className="text-sm font-bold text-white">{planResult.subject}</span>
+                  <span className="text-sm font-bold text-foreground">{planResult.subject}</span>
                 </div>
               </div>
-              <span className="text-xs text-white/50">
+              <span className="text-xs text-foreground/50 font-mono tabular-nums">
                 {planResult.topics.length} topics
               </span>
             </div>
 
             <div className="flex flex-col gap-1.5 max-h-56 overflow-y-auto pr-1">
-              <span className="text-[11px] font-semibold text-white/50 uppercase tracking-wider">
+              <span className="text-[11px] font-semibold text-foreground/50 uppercase tracking-wider">
                 Topic Breakdown
               </span>
               {planResult.topics.map((t, idx) => (
                 <div
                   key={idx}
-                  className="flex items-center justify-between p-2.5 rounded-xl bg-white/[0.03] border border-white/5 text-xs"
+                  className="flex items-center justify-between p-2.5 rounded-xl bg-card/40 border border-border text-xs"
                 >
-                  <span className="text-white/85">{t.name}</span>
-                  <span className="text-white/40 font-mono text-[11px]">~{t.estimatedHours}h</span>
+                  <span className="text-foreground/85">{t.name}</span>
+                  <span className="text-foreground/40 font-mono tabular-nums text-[11px]">~{t.estimatedHours}h</span>
                 </div>
               ))}
             </div>
 
-            <div className="flex items-center justify-end gap-3 pt-3 border-t border-white/10">
+            <div className="flex items-center justify-end gap-3 pt-3 border-t border-border">
               <button
                 type="button"
                 onClick={() => setPlanResult(null)}
-                className="px-3 py-2 text-xs text-white/60 hover:text-white"
+                className="px-3 py-2 text-xs text-foreground/60 hover:text-foreground active:scale-[0.96] transition-[transform,color] duration-150 ease-spring min-h-[36px]"
               >
                 Discard & Redo
               </button>
               <button
                 type="button"
                 onClick={handleApplyPlan}
-                className="flex items-center gap-1.5 px-4 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold rounded-xl shadow-lg transition-all"
+                className="flex items-center gap-1.5 px-4 py-2.5 bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-bold rounded-xl shadow-lg shadow-primary/20 active:scale-[0.96] transition-[transform,background-color,box-shadow] duration-150 ease-spring min-h-[40px]"
               >
                 <span>Adopt as Active Subject</span>
                 <ArrowRight size={14} />

@@ -16,15 +16,18 @@ const guestUsageMap = new Map<string, { date: string; count: number }>();
 
 export async function POST(req: NextRequest) {
   try {
-    const { goalText, userId } = await req.json();
+    const body = await req.json().catch(() => null);
+    const goalText = body?.goalText;
+    const userId = body?.userId;
 
-    if (!goalText || typeof goalText !== 'string') {
+    if (!goalText || typeof goalText !== 'string' || !goalText.trim()) {
       return NextResponse.json(
         { error: 'Please provide a valid goal description.' },
         { status: 400 }
       );
     }
 
+    const trimmedGoal = goalText.trim().slice(0, 500);
     const todayDateStr = new Date().toISOString().split('T')[0];
     const userIdentifier = userId || 'guest_user';
 
@@ -55,17 +58,6 @@ export async function POST(req: NextRequest) {
           { status: 429 }
         );
       }
-
-      // Increment daily counter in Supabase
-      await supabaseServer.from('ai_usage').upsert(
-        {
-          user_id: userId,
-          date: todayDateStr,
-          calls_today: callsToday + 1,
-          updated_at: new Date().toISOString(),
-        },
-        { onConflict: 'user_id' }
-      );
     } else {
       // Fallback guest rate limit
       const existing = guestUsageMap.get(userIdentifier);
@@ -81,11 +73,6 @@ export async function POST(req: NextRequest) {
           { status: 429 }
         );
       }
-
-      guestUsageMap.set(userIdentifier, {
-        date: todayDateStr,
-        count: callsToday + 1,
-      });
     }
 
     // --------------------------------------------------------------------------
@@ -95,7 +82,7 @@ export async function POST(req: NextRequest) {
     if (!apiKey || apiKey.includes('YourGeminiApiKeyHere')) {
       // Return helpful structured mock if API key is not yet configured by user
       return NextResponse.json({
-        subject: `Study Plan: ${goalText.slice(0, 30)}`,
+        subject: `Study Plan: ${trimmedGoal.slice(0, 30)}`,
         topics: [
           { name: 'Core Foundations & Mental Models', estimatedHours: 6 },
           { name: 'Architecture & Core Principles', estimatedHours: 8 },
@@ -132,7 +119,7 @@ export async function POST(req: NextRequest) {
                     description: 'Specific topic or concept title.',
                   },
                   estimatedHours: {
-                    type: SchemaType.NUMBER,
+                    type: SchemaType.INTEGER,
                     description: 'Estimated focused study hours (integer between 2 and 25).',
                   },
                 },
@@ -145,14 +132,62 @@ export async function POST(req: NextRequest) {
       },
     });
 
-    const prompt = `You are an elite academic curriculum planner. The user wants to learn or master the following goal: "${goalText}".
+    const prompt = `You are an elite academic curriculum planner. The user wants to learn or master the following goal: "${trimmedGoal}".
 Break this down into a single comprehensive subject name and 4 to 10 progressive, high-impact topics with realistic estimated study hours for deep focus work.`;
 
     const result = await model.generateContent(prompt);
-    const responseText = result.response.text();
+    const rawText = result.response.text();
 
-    const parsedJson = JSON.parse(responseText);
-    return NextResponse.json(parsedJson);
+    // Strip markdown code fences if model wrapped response in ```json ... ```
+    const cleanedText = rawText
+      .replace(/^```(?:json)?\s*/i, '')
+      .replace(/\s*```$/i, '')
+      .trim();
+
+    const parsedJson = JSON.parse(cleanedText);
+
+    // Validate structured response shape
+    if (
+      !parsedJson ||
+      typeof parsedJson.subject !== 'string' ||
+      !Array.isArray(parsedJson.topics) ||
+      parsedJson.topics.length === 0
+    ) {
+      throw new Error('AI response did not match the expected syllabus structure.');
+    }
+
+    const validatedPlan = {
+      subject: parsedJson.subject.trim(),
+      topics: parsedJson.topics.map((t: any, index: number) => ({
+        name: typeof t.name === 'string' && t.name.trim() ? t.name.trim() : `Topic ${index + 1}`,
+        estimatedHours:
+          typeof t.estimatedHours === 'number' && !isNaN(t.estimatedHours)
+            ? Math.max(1, Math.min(50, Math.round(t.estimatedHours)))
+            : 5,
+      })),
+    };
+
+    // --------------------------------------------------------------------------
+    // STEP 3: INCREMENT USAGE COUNTER (Only upon successful generation)
+    // --------------------------------------------------------------------------
+    if (supabaseServer && userId && userId !== 'guest-local-user') {
+      await supabaseServer.from('ai_usage').upsert(
+        {
+          user_id: userId,
+          date: todayDateStr,
+          calls_today: callsToday + 1,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: 'user_id' }
+      );
+    } else {
+      guestUsageMap.set(userIdentifier, {
+        date: todayDateStr,
+        count: callsToday + 1,
+      });
+    }
+
+    return NextResponse.json(validatedPlan);
   } catch (error: any) {
     console.error('Error in /api/plan-goal:', error);
     return NextResponse.json(

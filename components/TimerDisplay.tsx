@@ -7,6 +7,20 @@ import { useTaskStore } from '../store/taskStore';
 import { formatTime, TimerPhase } from '../lib/timer';
 import { Plus, CheckCircle2, BookOpen } from 'lucide-react';
 
+const DigitSlot: React.FC<{ char: string }> = ({ char }) => {
+  if (char === ':') {
+    return <span className="inline-block w-[0.3em] text-center opacity-80 select-none">:</span>;
+  }
+
+  return (
+    <span className="inline-block relative overflow-hidden h-[1.15em] w-[0.6em] text-center align-top tabular-nums">
+      <span key={char} className="inline-block">
+        {char}
+      </span>
+    </span>
+  );
+};
+
 export const TimerDisplay: React.FC = () => {
   const {
     phase,
@@ -38,16 +52,24 @@ export const TimerDisplay: React.FC = () => {
     setIsEditingTitle(false);
   };
 
+  const tabs: { id: TimerPhase; label: string }[] = [
+    { id: 'focus', label: 'Focus' },
+    { id: 'short_break', label: 'Short Break' },
+    { id: 'long_break', label: 'Long Break' },
+  ];
+
+  const activeTabIndex = tabs.findIndex((t) => t.id === phase);
+
   return (
     <div className="flex flex-col items-center justify-center text-center select-none py-4">
       {/* 1. Subject Tag & Editable Focus Title */}
-      <div className="flex flex-col items-center gap-1.5 mb-6 max-w-lg">
+      <div className="flex flex-col items-center gap-2 mb-6 max-w-lg">
         {activeSubject && (
           <div
-            className="flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium border"
+            className="flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border backdrop-blur-md shadow-sm transition-[background-color,border-color] duration-200"
             style={{
               backgroundColor: `${activeSubject.color}18`,
-              borderColor: `${activeSubject.color}40`,
+              borderColor: `${activeSubject.color}45`,
               color: activeSubject.color,
             }}
           >
@@ -67,7 +89,7 @@ export const TimerDisplay: React.FC = () => {
               onChange={(e) => setInputVal(e.target.value)}
               onBlur={handleTitleSubmit}
               autoFocus
-              className="bg-white/10 text-white text-center text-xl md:text-2xl font-medium px-4 py-1.5 rounded-2xl outline-none border border-white/20 backdrop-blur-md w-full max-w-md shadow-lg"
+              className="bg-white/10 text-white text-center text-xl md:text-2xl font-medium px-4 py-1.5 rounded-2xl outline-none border border-primary/40 backdrop-blur-md w-full max-w-md shadow-lg"
             />
           </form>
         ) : (
@@ -76,7 +98,7 @@ export const TimerDisplay: React.FC = () => {
               setInputVal(currentFocusTitle);
               setIsEditingTitle(true);
             }}
-            className="group flex items-center gap-2 text-white/80 hover:text-white transition-all"
+            className="group flex items-center gap-2 text-white/80 hover:text-white active:scale-[0.98] transition-[transform,color] duration-150 ease-spring"
             title="Click to rename active focus task"
           >
             <span className="text-xl md:text-2xl font-medium tracking-wide">
@@ -89,40 +111,52 @@ export const TimerDisplay: React.FC = () => {
         )}
       </div>
 
-      {/* 2. Mode Tabs (FOCUS / SHORT BREAK / LONG BREAK) */}
-      <div className="inline-flex p-1.5 rounded-2xl bg-black/40 backdrop-blur-xl border border-white/10 shadow-xl mb-8">
-        {(['focus', 'short_break', 'long_break'] as TimerPhase[]).map((tab) => {
-          const isActive = phase === tab;
-          const label =
-            tab === 'focus' ? 'Focus' : tab === 'short_break' ? 'Short Break' : 'Long Break';
+      {/* 2. Mode Tabs with Animated Sliding Pill */}
+      <div
+        role="tablist"
+        aria-label="Timer Phase"
+        className="relative inline-flex p-1 rounded-2xl bg-black/45 backdrop-blur-2xl border border-white/10 shadow-xl mb-8"
+      >
+        {/* Animated Sliding Background Pill */}
+        <div
+          className="absolute top-1 bottom-1 rounded-xl bg-white/[0.14] border border-white/20 shadow-md backdrop-blur-md transition-all duration-250 ease-spring pointer-events-none"
+          style={{
+            width: 'calc(33.333% - 2.6px)',
+            left: `calc(${activeTabIndex * 33.333}% + 1.3px)`,
+          }}
+        />
 
+        {tabs.map((tab) => {
+          const isActive = phase === tab.id;
           return (
             <button
-              key={tab}
-              onClick={() => setPhase(tab)}
-              className={`px-5 py-2 text-xs md:text-sm font-semibold rounded-xl transition-all duration-200 ${
+              key={tab.id}
+              role="tab"
+              aria-selected={isActive}
+              onClick={() => setPhase(tab.id)}
+              className={`relative z-10 px-5 py-2 text-xs md:text-sm font-semibold rounded-xl transition-colors duration-150 active:scale-[0.96] ${
                 isActive
-                  ? 'bg-white/20 text-white shadow-lg backdrop-blur-md border border-white/20'
-                  : 'text-white/50 hover:text-white/85 hover:bg-white/5'
+                  ? 'text-white drop-shadow-sm'
+                  : 'text-white/50 hover:text-white/85'
               }`}
             >
-              {label}
+              {tab.label}
             </button>
           );
         })}
       </div>
 
-      {/* 3. Session Progress Dots (0 to 4 in cycle) */}
+      {/* 3. Session Progress Dots (Pomodoro cycle) */}
       {mode === 'pomodoro' && (
-        <div className="flex items-center gap-2.5 mb-6">
+        <div className="flex items-center gap-2.5 mb-6" aria-label={`Cycle stage ${cycleCount} of 4`}>
           {[0, 1, 2, 3].map((idx) => {
             const isFilled = idx < cycleCount;
             return (
               <div
                 key={idx}
-                className={`h-2 rounded-full transition-all duration-300 ${
+                className={`h-2 rounded-full transition-all duration-300 ease-spring ${
                   isFilled
-                    ? 'w-6 bg-indigo-400 shadow-[0_0_10px_rgba(99,102,241,0.6)]'
+                    ? 'w-6 bg-primary shadow-[0_0_12px_var(--ring)]'
                     : 'w-2 bg-white/20'
                 }`}
                 title={`Cycle stage ${idx + 1} of 4`}
@@ -132,21 +166,23 @@ export const TimerDisplay: React.FC = () => {
         </div>
       )}
 
-      {/* 4. Giant Timer Readout */}
+      {/* 4. Giant Timer Readout with Smooth Digit Transitions */}
       <div className="relative flex items-center justify-center my-2">
-        <h1 className="text-7xl sm:text-8xl md:text-9xl font-extrabold tracking-tighter text-white drop-shadow-[0_10px_25px_rgba(0,0,0,0.7)] font-mono tabular-nums selection:bg-indigo-500/30">
-          {displayTime}
+        <h1 className="text-7xl sm:text-8xl md:text-9xl font-extrabold tracking-tight text-white drop-shadow-[0_12px_30px_rgba(0,0,0,0.8)] font-mono tabular-nums selection:bg-primary/30 flex items-center justify-center">
+          {displayTime.split('').map((char, index) => (
+            <DigitSlot key={index} char={char} />
+          ))}
         </h1>
 
         {/* Quick +5 Min Extension Button */}
         {mode !== 'flow' && (
           <button
             onClick={() => extendTime(300)}
-            className="absolute -right-16 md:-right-20 top-1/2 -translate-y-1/2 p-2.5 rounded-full bg-white/10 hover:bg-white/20 text-white/70 hover:text-white border border-white/10 backdrop-blur-md shadow-lg transition-all active:scale-95 group"
+            className="absolute -right-16 md:-right-20 top-1/2 -translate-y-1/2 h-11 w-11 min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-full bg-white/[0.08] hover:bg-white/[0.16] active:scale-[0.96] text-white/70 hover:text-white border border-white/10 backdrop-blur-xl shadow-lg transition-[transform,background-color,color] duration-150 ease-spring group"
             title="Extend current session by 5 minutes"
+            aria-label="Extend 5 minutes"
           >
             <Plus size={18} className="group-hover:rotate-90 transition-transform duration-200" />
-            <span className="sr-only">Extend 5 minutes</span>
           </button>
         )}
       </div>

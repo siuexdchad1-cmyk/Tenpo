@@ -65,13 +65,13 @@ export const StatsModal: React.FC<StatsModalProps> = ({ isOpen, onClose }) => {
     });
   }
 
-  // Shading helper for GitHub grid
+  // Shading helper for consistency grid in Ember Gold palette
   const getGridColor = (minutes: number) => {
-    if (minutes === 0) return 'bg-white/5 border-white/5';
-    if (minutes < 25) return 'bg-indigo-950 border-indigo-800';
-    if (minutes < 60) return 'bg-indigo-700 border-indigo-600';
-    if (minutes < 120) return 'bg-indigo-500 border-indigo-400';
-    return 'bg-emerald-400 border-emerald-300 shadow-[0_0_8px_rgba(52,211,153,0.4)]';
+    if (minutes === 0) return 'bg-white/[0.04] border-white/5';
+    if (minutes < 25) return 'bg-primary/20 border-primary/30';
+    if (minutes < 60) return 'bg-primary/45 border-primary/55';
+    if (minutes < 120) return 'bg-primary/75 border-primary/85';
+    return 'bg-primary border-primary shadow-[0_0_8px_rgba(230,165,40,0.5)]';
   };
 
   // 1. JSON Backup Export
@@ -138,18 +138,18 @@ export const StatsModal: React.FC<StatsModalProps> = ({ isOpen, onClose }) => {
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} title="Study Analytics & Data" maxWidth="max-w-2xl">
-      <div className="flex flex-col gap-6 text-white">
+      <div className="flex flex-col gap-6 text-foreground">
         {/* Timeframe Selector */}
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-1.5 p-1 rounded-xl bg-white/[0.04] border border-white/10">
+          <div className="flex items-center gap-1.5 p-1 rounded-xl bg-card/60 border border-border">
             {(['today', 'week', 'all'] as ('today' | 'week' | 'all')[]).map((tab) => (
               <button
                 key={tab}
                 onClick={() => setTimeframe(tab)}
-                className={`px-3 py-1 rounded-lg text-xs font-semibold capitalize transition-all ${
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold capitalize transition-[background-color,color,box-shadow,transform] duration-150 ease-spring active:scale-[0.96] ${
                   timeframe === tab
-                    ? 'bg-indigo-600 text-white shadow-md'
-                    : 'text-white/60 hover:text-white'
+                    ? 'bg-primary text-primary-foreground shadow-md'
+                    : 'text-foreground/60 hover:text-foreground'
                 }`}
               >
                 {tab === 'all' ? 'All Time' : tab === 'week' ? 'Past 7 Days' : 'Today'}
@@ -157,51 +157,52 @@ export const StatsModal: React.FC<StatsModalProps> = ({ isOpen, onClose }) => {
             ))}
           </div>
 
-          <span className="text-xs text-white/40">
+          <span className="text-xs text-foreground/40 font-mono tabular-nums">
             {filteredSessions.length} sessions logged
           </span>
         </div>
 
         {/* Metric Cards */}
         <div className="grid grid-cols-3 gap-3">
-          <div className="p-4 rounded-2xl bg-white/[0.03] border border-white/10 flex flex-col gap-1">
-            <div className="flex items-center gap-1.5 text-xs text-white/50">
-              <Clock size={14} className="text-indigo-400" />
+          <div className="p-4 rounded-2xl bg-card/50 border border-border flex flex-col gap-1">
+            <div className="flex items-center gap-1.5 text-xs text-foreground/50">
+              <Clock size={14} className="text-primary" />
               <span>Time Studied</span>
             </div>
-            <span className="text-2xl font-black text-white">{totalStudyHours} hrs</span>
+            <span className="text-2xl font-black text-foreground font-mono tabular-nums">{totalStudyHours} hrs</span>
           </div>
 
-          <div className="p-4 rounded-2xl bg-white/[0.03] border border-white/10 flex flex-col gap-1">
-            <div className="flex items-center gap-1.5 text-xs text-white/50">
-              <BarChart3 size={14} className="text-emerald-400" />
+          <div className="p-4 rounded-2xl bg-card/50 border border-border flex flex-col gap-1">
+            <div className="flex items-center gap-1.5 text-xs text-foreground/50">
+              <BarChart3 size={14} className="text-primary" />
               <span>Focus Blocks</span>
             </div>
-            <span className="text-2xl font-black text-white">{completedFocusSessions}</span>
+            <span className="text-2xl font-black text-foreground font-mono tabular-nums">{completedFocusSessions}</span>
           </div>
 
-          <div className="p-4 rounded-2xl bg-white/[0.03] border border-white/10 flex flex-col gap-1">
-            <div className="flex items-center gap-1.5 text-xs text-white/50">
+          <div className="p-4 rounded-2xl bg-card/50 border border-border flex flex-col gap-1">
+            <div className="flex items-center gap-1.5 text-xs text-foreground/50">
               <Flame size={14} className="text-amber-400" />
               <span>Consistency</span>
             </div>
-            <span className="text-2xl font-black text-white">{currentStreak}d Streak</span>
+            <span className="text-2xl font-black text-foreground font-mono tabular-nums">{currentStreak}d Streak</span>
           </div>
         </div>
 
-        {/* 90-Day GitHub Consistency Grid */}
-        <div className="p-4 rounded-2xl bg-white/[0.03] border border-white/10 flex flex-col gap-3">
+        {/* 90-Day Consistency Heatmap */}
+        <div className="p-4 rounded-2xl bg-card/50 border border-border flex flex-col gap-3">
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2 text-xs font-semibold text-white/80">
-              <Calendar size={15} className="text-indigo-400" />
+            <div className="flex items-center gap-2 text-xs font-semibold text-foreground/80">
+              <Calendar size={15} className="text-primary" />
               <span>90-Day Consistency Heatmap</span>
             </div>
-            <div className="flex items-center gap-1 text-[10px] text-white/40">
+            <div className="flex items-center gap-1.5 text-[10px] text-foreground/40">
               <span>Less</span>
-              <span className="w-2.5 h-2.5 rounded bg-white/10" />
-              <span className="w-2.5 h-2.5 rounded bg-indigo-700" />
-              <span className="w-2.5 h-2.5 rounded bg-indigo-500" />
-              <span className="w-2.5 h-2.5 rounded bg-emerald-400" />
+              <span className="w-2.5 h-2.5 rounded-sm bg-white/5 border border-white/5" />
+              <span className="w-2.5 h-2.5 rounded-sm bg-primary/20 border border-primary/30" />
+              <span className="w-2.5 h-2.5 rounded-sm bg-primary/45 border border-primary/55" />
+              <span className="w-2.5 h-2.5 rounded-sm bg-primary/75 border border-primary/85" />
+              <span className="w-2.5 h-2.5 rounded-sm bg-primary border border-primary" />
               <span>More</span>
             </div>
           </div>
@@ -210,7 +211,7 @@ export const StatsModal: React.FC<StatsModalProps> = ({ isOpen, onClose }) => {
             {daysGrid.map((day) => (
               <div
                 key={day.dateStr}
-                className={`w-3.5 h-3.5 rounded-sm border transition-all ${getGridColor(
+                className={`w-3.5 h-3.5 rounded-sm border transition-colors duration-150 ${getGridColor(
                   day.minutes
                 )}`}
                 title={`${day.dateStr}: ${day.minutes} minutes focused`}
@@ -221,38 +222,38 @@ export const StatsModal: React.FC<StatsModalProps> = ({ isOpen, onClose }) => {
 
         {/* Subject Breakdown Distribution */}
         <div className="flex flex-col gap-2.5">
-          <span className="text-xs font-semibold text-white/60 uppercase tracking-wider">
+          <span className="text-xs font-semibold text-foreground/60 uppercase tracking-wider">
             Subject Distribution
           </span>
 
           {Object.keys(subjectTimeMap).length === 0 ? (
-            <span className="text-xs text-white/40 text-center py-2">
+            <span className="text-xs text-foreground/40 text-center py-2">
               No subject study logs in this timeframe.
             </span>
           ) : (
-            <div className="flex flex-col gap-2">
+            <div className="flex flex-col gap-2.5">
               {Object.entries(subjectTimeMap).map(([subId, sec]) => {
                 const sub = subjects.find((s) => s.id === subId);
                 const name = sub ? sub.name : 'Untagged Sessions';
-                const color = sub ? sub.color : '#6b7280';
+                const color = sub ? sub.color : 'oklch(0.78 0.16 75)';
                 const percentage =
                   totalStudySec > 0 ? Math.round((sec / totalStudySec) * 100) : 0;
                 const hours = (sec / 3600).toFixed(1);
 
                 return (
-                  <div key={subId} className="flex flex-col gap-1">
+                  <div key={subId} className="flex flex-col gap-1.5">
                     <div className="flex items-center justify-between text-xs">
                       <div className="flex items-center gap-2">
                         <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: color }} />
-                        <span className="text-white/85 font-medium">{name}</span>
+                        <span className="text-foreground/85 font-medium">{name}</span>
                       </div>
-                      <span className="text-white/50 font-mono">
+                      <span className="text-foreground/50 font-mono tabular-nums">
                         {hours}h ({percentage}%)
                       </span>
                     </div>
                     <div className="w-full bg-white/10 h-1.5 rounded-full overflow-hidden">
                       <div
-                        className="h-full rounded-full transition-all"
+                        className="h-full rounded-full transition-[width] duration-300 ease-spring"
                         style={{ width: `${percentage}%`, backgroundColor: color }}
                       />
                     </div>
@@ -264,26 +265,26 @@ export const StatsModal: React.FC<StatsModalProps> = ({ isOpen, onClose }) => {
         </div>
 
         {/* Data Portability (Export / Import) */}
-        <div className="pt-4 border-t border-white/10 flex flex-wrap items-center justify-between gap-3">
+        <div className="pt-4 border-t border-border flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <button
               onClick={handleExportCSV}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-medium border border-white/10 transition-all"
+              className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-card/60 hover:bg-card text-foreground text-xs font-medium border border-border active:scale-[0.96] transition-[transform,background-color,border-color] duration-150 ease-spring"
             >
-              <FileSpreadsheet size={14} className="text-emerald-400" />
+              <FileSpreadsheet size={14} className="text-primary" />
               <span>Export CSV</span>
             </button>
 
             <button
               onClick={handleExportJSON}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-medium border border-white/10 transition-all"
+              className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-card/60 hover:bg-card text-foreground text-xs font-medium border border-border active:scale-[0.96] transition-[transform,background-color,border-color] duration-150 ease-spring"
             >
-              <Download size={14} className="text-indigo-400" />
+              <Download size={14} className="text-primary" />
               <span>Backup JSON</span>
             </button>
           </div>
 
-          <label className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-white/70 hover:text-white text-xs font-medium border border-white/10 cursor-pointer transition-all">
+          <label className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-card/40 hover:bg-card/70 text-foreground/70 hover:text-foreground text-xs font-medium border border-border cursor-pointer active:scale-[0.96] transition-[transform,background-color,border-color,color] duration-150 ease-spring">
             <Upload size={14} />
             <span>Restore Backup</span>
             <input type="file" accept=".json" onChange={handleImportJSON} className="hidden" />

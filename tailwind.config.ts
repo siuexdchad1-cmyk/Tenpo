@@ -10,40 +10,97 @@ const config: Config = {
   darkMode: "class",
   theme: {
     extend: {
+      fontFamily: {
+        sans: ["var(--font-outfit)", "var(--font-inter)", "system-ui", "sans-serif"],
+        mono: ["var(--font-jetbrains-mono)", "var(--font-space-grotesk)", "monospace"],
+        display: ["var(--font-space-grotesk)", "var(--font-outfit)", "sans-serif"],
+      },
       colors: {
         background: "var(--background)",
         foreground: "var(--foreground)",
-        tenpo: {
-          surface: "rgba(22, 27, 34, 0.75)",
-          border: "rgba(255, 255, 255, 0.12)",
-          card: "rgba(13, 17, 23, 0.7)",
-          accent: "#6366f1",
-          gold: "#eab308",
-          emerald: "#10b981",
-          crimson: "#ef4444",
+        card: {
+          DEFAULT: "var(--card)",
+          foreground: "var(--card-foreground)",
         },
+        popover: {
+          DEFAULT: "var(--popover)",
+          foreground: "var(--popover-foreground)",
+        },
+        primary: {
+          DEFAULT: "var(--primary)",
+          hover: "var(--primary-hover)",
+          foreground: "var(--primary-foreground)",
+          muted: "var(--primary-muted)",
+        },
+        secondary: {
+          DEFAULT: "var(--secondary)",
+          foreground: "var(--secondary-foreground)",
+        },
+        muted: {
+          DEFAULT: "var(--muted)",
+          foreground: "var(--muted-foreground)",
+        },
+        accent: {
+          DEFAULT: "var(--accent)",
+          foreground: "var(--accent-foreground)",
+        },
+        border: "var(--border)",
+        "border-subtle": "var(--border-subtle)",
+        ring: "var(--ring)",
+        destructive: {
+          DEFAULT: "var(--destructive)",
+          foreground: "var(--destructive-foreground)",
+        },
+        tenpo: {
+          surface: "var(--surface)",
+          border: "var(--border)",
+          card: "var(--card)",
+          accent: "var(--primary)",
+          gold: "var(--gold)",
+          emerald: "var(--emerald)",
+          crimson: "var(--crimson)",
+        },
+      },
+      transitionTimingFunction: {
+        spring: "cubic-bezier(0.16, 1, 0.3, 1)",
+        smooth: "cubic-bezier(0.2, 0, 0, 1)",
+      },
+      transitionDuration: {
+        fast: "150ms",
+        medium: "250ms",
+        slow: "400ms",
       },
       backdropBlur: {
         xs: "2px",
       },
       animation: {
         "pulse-slow": "pulse 4s cubic-bezier(0.4, 0, 0.6, 1) infinite",
-        "fade-in": "fadeIn 0.3s cubic-bezier(0.16, 1, 0.3, 1)",
+        "fade-in": "fadeIn 0.25s cubic-bezier(0.16, 1, 0.3, 1)",
         "scale-up": "scaleUp 0.25s cubic-bezier(0.16, 1, 0.3, 1)",
-        "shimmer": "shimmer 2.5s infinite linear",
+        "slide-left": "slideLeft 0.25s cubic-bezier(0.16, 1, 0.3, 1)",
+        "slide-right": "slideRight 0.25s cubic-bezier(0.16, 1, 0.3, 1)",
+        "badge-pulse": "badgePulse 1.2s cubic-bezier(0.16, 1, 0.3, 1) infinite",
       },
       keyframes: {
         fadeIn: {
-          "0%": { opacity: "0", transform: "translateY(6px)" },
+          "0%": { opacity: "0", transform: "translateY(4px)" },
           "100%": { opacity: "1", transform: "translateY(0)" },
         },
         scaleUp: {
           "0%": { opacity: "0", transform: "scale(0.96)" },
           "100%": { opacity: "1", transform: "scale(1)" },
         },
-        shimmer: {
-          "0%": { transform: "translateX(-100%)" },
-          "100%": { transform: "translateX(100%)" },
+        slideLeft: {
+          "0%": { transform: "translateX(-100%)", opacity: "0.5" },
+          "100%": { transform: "translateX(0)", opacity: "1" },
+        },
+        slideRight: {
+          "0%": { transform: "translateX(100%)", opacity: "0.5" },
+          "100%": { transform: "translateX(0)", opacity: "1" },
+        },
+        badgePulse: {
+          "0%, 100%": { transform: "scale(1)", filter: "drop-shadow(0 0 10px var(--ring))" },
+          "50%": { transform: "scale(1.05)", filter: "drop-shadow(0 0 20px var(--primary))" },
         },
       },
     },

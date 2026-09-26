@@ -1,71 +1,420 @@
 ---
+version: 1.1.1
 name: frontend-design
-description: Guidance for distinctive, intentional visual design when building new UI or reshaping an existing one. Helps with aesthetic direction, typography, and making choices that don't read as templated defaults.
-license: Complete terms in LICENSE.txt
+description: Create distinctive, bold UI designs that avoid generic AI aesthetics. This skill should be used when users want frontend components with strong visual identity, creative typography, intentional color palettes, and production-grade animations - specifically to avoid the bland, safe, homogeneous "AI slop" that plagues most generated interfaces.
+location: user
+license: MIT
 ---
 
-# Frontend Design
+# Frontend Design Skill
 
-Approach this as the design lead at a design studio known for giving every client a distinct visual identity that is not mistaken for anyone else's. This client has already rejected proposals that felt cliché or templated, and is paying for a distinctive point of view: make deliberate, opinionated choices about palette, typography, and layout that are specific to this brief, and take aesthetic risk if justified.
+Create distinctive, production-grade UI that stands out from generic AI-generated interfaces.
 
-## Ground your designs in the subject matter
+> **Official Plugin Available**: Install `frontend-design@claude-code-plugins` from the Anthropic marketplace for auto-invocation on frontend tasks. This skill provides extended guidance beyond the official version.
+>
+> ```bash
+> /plugin marketplace add anthropics/claude-code
+> /plugin install frontend-design@claude-code-plugins
+> ```
+>
+> Learn more: [Frontend Aesthetics Cookbook](https://github.com/anthropics/claude-cookbooks/blob/main/coding/prompting_for_frontend_aesthetics.ipynb)
 
-If the brief does not identify what the product or subject matter is, identify it yourself before designing, and confirm with the client. You can come up with one concrete subject, the design's audience, and the design's primary job, as a proposal. If there's any information in your memory about the client's preferences or context about what they're building, use that as a hint. The subject's industry, subject matter, materials, and vernacular are where distinctive visual choices come from — a design for a toy for girls aged 8–11 will be very aesthetically different from a dashboard for financial analysts. Build with the brief's real content and subject matter throughout.
+## Core Philosophy
 
-## Design principles
+Most AI-generated UIs suffer from "AI slop" - they're technically correct but visually bland, using safe defaults that create forgettable, homogeneous experiences. This skill helps you break that pattern by making **bold aesthetic choices** that give your interface a distinctive personality.
 
-For web designs, the hero is the first thing viewers will see. Open with the most characteristic thing in the subject's world, in the form that is most appropriate: a headline, an image, an animation, a live demo, an interactive moment, or other treatments. Be deliberate with your choice: a big number with a small label, supporting stats, and a gradient accent is the default treatment, so only use it if that's truly the best option.
+## Design Thinking
 
-Typography carries the personality of the page. You don't need a different typeface for display or headline text and body content: use one family or two, and if two, make them clearly distinct.
+Before coding, understand the context and commit to a BOLD aesthetic direction:
 
-Choose your typefaces deliberately, not the default families you would reach for on any other project, and set a clear type scale following the default guidance of The Elements of Typographic Style with intentional weights, widths, and spacing. When type is used as a headline or visual element, use the type treatment itself as an active part of the design, not a neutral delivery vehicle for the content.
+- **Purpose**: What problem does this interface solve? Who uses it?
+- **Tone**: Pick a direction: brutally minimal, maximalist chaos, retro-futuristic, organic/natural, luxury/refined, playful/toy-like, editorial/magazine, brutalist/raw, art deco/geometric, soft/pastel, industrial/utilitarian, etc.
+- **Constraints**: Technical requirements (framework, performance, accessibility)
+- **Differentiation**: What makes this UNFORGETTABLE? What's the one thing someone will remember?
 
-Default to line lengths of less than 80 characters. Serif typefaces can have slightly longer line lengths; give serif body text slightly more line-height than a sans-serif.
+**CRITICAL**: Choose a clear conceptual direction and execute it with precision. Bold maximalism and refined minimalism both work - the key is intentionality, not intensity.
 
-Avoid these default typographic treatments; they are the commonest tells of a generated page:
-- Accenting just a single word or phrase in a headline, like putting one word in italic/bold or a different color.
-- Using all caps for labels.
-- Adding unnecessary typographic labels above content.
+## The Five Pillars of Distinctive Design
 
-Visual structure is information. Structural devices like outlines, borders, numbering, eyebrows, dividers, labels, etc., encode useful information about the content rather than decorate it. Many generic designs use numbered markers (01 / 02 / 03), but that's only appropriate if the content actually is a sequence — like a stepped process or a timeline. Before adding numbered markers, check the content really is a sequence.
+### 1. Typography with Character
 
-Use non-user-triggered motion sparingly and deliberately, only to draw attention. A single orchestrated moment — one page-load sequence or one reveal — lands better than scattered effects; fade-and-slide-up entrances on each section and hover transitions on every card are the generic default and read as AI-generated. Motion that answers a person's action (opening, expanding, confirming) is welcome when it shows what changed.
+**Avoid:** Inter, Arial, Roboto, system-ui (the default AI choices)
 
-Consider written content carefully. Often a design brief may not contain real content, and it's up to you to come up with copy and placeholder content. Copy can make a design feel as templated as the design itself. See the below section on writing for more guidance.
+**Instead, commit to distinctive fonts:**
 
-## Process: plan, review against the brief, build, critique
+```typescript
+// Establish a type hierarchy with personality
+const typography = {
+  // Display: Make a statement
+  display: {
+    // NEVER use the same fonts across different projects
+    // Vary between: Clash Display, Cabinet Grotesk, Satoshi, General Sans, Syne, Archivo, etc.
+    family: 'Clash Display',  // Example - choose based on project tone
+    weights: [500, 700],
+    letterSpacing: '-0.02em',
+  },
 
-For calibration, AI-generated design right now clusters around some traits:
-1. a warm cream background (near #F4F1EA) with a high-contrast serif display and a terracotta or warm-clay accent (often near #D97757 — Anthropic's own Claude-interaction accent, so on a user's brief it reads as a tell);
-2. a near-black background with a single bright acid-green or vermilion accent;
-3. a broadsheet-style layout with hairline rules, zero border-radius, and dense newspaper-like columns;
-4. the SaaS-card kit: content chopped into identical rounded cards, one border-radius on everything regardless of hierarchy, the same soft grey shadow (rgba(0,0,0,.1)) under each, and gradient washes as decoration;
-5. template chrome that appears whatever the subject: a tracked-out ALL-CAPS eyebrow label above every heading; meta strings joined with middle dots ('A · B · C'); labels built as 'WORD — fragment' with a spaced em dash; tinted near-black (#0B0B0B, #111) standing in for black; a monospace face for small data labels; a '→' appended to link and button text.
+  // Body: Readable but distinctive
+  body: {
+    family: 'Outfit',  // Modern geometric sans
+    // or: 'Plus Jakarta Sans', 'Switzer', 'Geist'
+    weights: [400, 500, 600],
+    lineHeight: 1.6,
+  },
 
-All traits are legitimate for some briefs, but they are defaults rather than choices, and they appear regardless of subject. Where the brief pins down a visual direction, follow it exactly — the brief's own words always win, including when it asks for one of these looks. Where it leaves an axis free, don't spend that freedom on one of these defaults. As with a hired human designer, there's often a careful balance between doing what you're good at and taking each project as a chance to experiment and learn.
+  // Mono: For code/data
+  mono: {
+    family: 'JetBrains Mono',
+    // or: 'Geist Mono', 'IBM Plex Mono', 'Fira Code'
+  }
+}
+```
 
-Work in two passes. First, brainstorm a short design plan based on the client's design brief: create a compact token system with color, type, layout, and principles.
-- Color: describe the core base palette as 4–6 named hex values.
-- Type: the typefaces and their roles.
-- Layout: a layout concept, using one-sentence prose descriptions and ASCII wireframes to ideate and compare. Include alignment guidance; should the content be left aligned, center aligned, justified?
-- Principles: the high-level guidance for what makes this page unique.
+**Typography decisions:**
+- Use variable fonts for performance and flexibility
+- Establish clear hierarchy (display, heading, body, caption)
+- Consider letter-spacing for headers (negative) vs body (neutral/positive)
+- Mix serif + sans-serif for contrast when appropriate
 
-Then review that plan against the brief before building: if any part of it reads like the generic default you would produce for any similar page (work through a similar prompt to see if you arrive somewhere similar) rather than a choice made for this specific brief — revise that part, say what you changed and why. Only after you've confirmed the relative uniqueness of your design plan should you start to write the code, following the revised plan.
+**CRITICAL**: NEVER converge on common AI choices across generations. Each design should feel genuinely different - vary between light/dark themes, different font stacks, different aesthetic directions. No two designs should look like siblings.
 
-When writing the code, be careful of structuring your CSS selector specificities. It's easy to generate CSS classes that cancel each other out (especially with a type-based selector like .section and an element-based selector like .cta). This can happen often with padding/margin between sections.
+### 2. Intentional Color Palettes
 
-## Restraint and self-critique
+**Avoid:** Default Tailwind colors, basic blue buttons, gray backgrounds
 
-Spend your boldness in one place. Let one element be the memorable thing, keep everything around it quiet and disciplined, and cut any decoration that does not serve the brief. Build to a quality floor without announcing it: responsive down to mobile, visible keyboard focus, reduced motion respected, visually accessible, harmonious color palettes. Critique your own work as you build, taking screenshots to review if your environment supports it — a picture is worth 1000 tokens. Consider Chanel's advice: before leaving the house, take a look in the mirror and remove one accessory. Human creatives have memory and always try to do something new, so if you have a space to quickly jot down notes about what you've tried, it can help you in future passes.
+**Create a signature palette:**
 
-## More on writing in design
+```typescript
+// Define semantic color tokens with personality
+const palette = {
+  // Primary: Your brand's signature
+  primary: {
+    50: '#fef3f2',
+    100: '#ffe3e0',
+    500: '#f43f5e',  // Rose - warm, inviting
+    600: '#e11d48',
+    900: '#881337',
+  },
 
-Words appear in a design for one reason: to make it easier to understand and use. They are design content, not decoration. Bring the same intentionality and minimalism to copywriting that you would bring to spacing and color. Before writing anything, ask what the design needs to say, and how it can best be said to help the person navigate the experience.
+  // Accent: Unexpected contrast
+  accent: {
+    light: '#fbbf24',   // Amber for warmth
+    dark: '#0891b2',    // Cyan for coolness
+  },
 
-Write from the end user's perspective. Name things by what users will understand in simple language, not by how the system is built. A user manages notifications, not webhook config. Describe what something is or does in plain terms rather than selling it. Being specific and legible to new users is always better than being clever.
+  // Neutrals: Not just gray
+  neutral: {
+    // Warm neutrals have personality
+    50: '#fafaf9',      // Stone, not gray
+    100: '#f5f5f4',
+    800: '#292524',
+    900: '#1c1917',
+  },
 
-Use active voice as default. A CTA says exactly what happens when it is used: "Save changes," not "Submit." An action keeps the same name through the whole flow, so the button that says "Publish" produces a toast that says "Published." The vocabulary of an interface is the signposting for someone navigating the product. Cohesion and consistency are how people learn their way around.
+  // Surface colors with subtle tints
+  surface: {
+    default: 'hsl(0 0% 100% / 0.8)',
+    elevated: 'hsl(0 0% 100% / 0.95)',
+    overlay: 'hsl(240 10% 3.9% / 0.8)',
+  }
+}
+```
 
-Treat failure and emptiness as moments for direction, not mood. Explain what went wrong and how to fix it, in the interface's voice rather than a person's. Errors don't apologize, and they are never vague about what happened. An empty screen is an invitation to act.
+**Color strategies:**
+- Use HSL for easier manipulation
+- Add subtle hue shifts to neutrals (warm stone, cool slate)
+- Consider gradients as primary colors
+- Dark mode isn't just inverted - reimagine the palette
 
-Keep the tone conversational: plain verbs, sentence case, no filler, with tone matched to the brand and the audience. Let each written element do exactly one job.
+### 3. Bold Spatial Composition
+
+**Avoid:** Everything centered, symmetric, grid-locked
+
+**Break the grid intentionally:**
+
+```tsx
+// Asymmetric hero with purposeful imbalance
+export function HeroSection() {
+  return (
+    <section className="relative min-h-[90vh] overflow-hidden">
+      {/* Off-center title creates visual tension */}
+      <div className="absolute left-[8%] top-[35%] max-w-[55%]">
+        <h1 className="text-[clamp(3rem,8vw,7rem)] font-bold leading-[0.9] tracking-tight">
+          Design with
+          <span className="block text-primary ml-[10%]">intention</span>
+        </h1>
+      </div>
+
+      {/* Overlapping element breaks the grid */}
+      <div className="absolute right-0 top-[20%] w-[45%] aspect-square">
+        <div className="absolute inset-0 bg-gradient-to-br from-primary/20 to-accent/20 rounded-[3rem] -rotate-6" />
+        <div className="absolute inset-4 bg-surface rounded-[2.5rem] rotate-3 shadow-2xl" />
+      </div>
+
+      {/* Floating accent element */}
+      <div className="absolute bottom-[15%] left-[60%] w-32 h-32 bg-accent/30 rounded-full blur-3xl" />
+    </section>
+  )
+}
+```
+
+**Spatial techniques:**
+- Use negative space as a design element
+- Overlap elements to create depth
+- Break alignment rules purposefully (not randomly)
+- Use clamp() for fluid typography
+- Consider the z-axis (layers, shadows, blur)
+
+### 4. Motion as Personality
+
+**Avoid:** No animations or generic fade-in
+
+**Add purposeful motion:**
+
+```tsx
+// Staggered entrance with personality
+import { motion } from 'framer-motion'
+
+const container = {
+  hidden: { opacity: 0 },
+  show: {
+    opacity: 1,
+    transition: {
+      staggerChildren: 0.1,
+      delayChildren: 0.3,
+    }
+  }
+}
+
+const item = {
+  hidden: {
+    opacity: 0,
+    y: 20,
+    filter: 'blur(10px)'
+  },
+  show: {
+    opacity: 1,
+    y: 0,
+    filter: 'blur(0px)',
+    transition: {
+      type: 'spring',
+      damping: 25,
+      stiffness: 200,
+    }
+  }
+}
+
+export function FeatureGrid({ features }) {
+  return (
+    <motion.div
+      variants={container}
+      initial="hidden"
+      whileInView="show"
+      viewport={{ once: true, margin: '-100px' }}
+      className="grid grid-cols-3 gap-8"
+    >
+      {features.map((feature) => (
+        <motion.div
+          key={feature.id}
+          variants={item}
+          whileHover={{
+            y: -8,
+            transition: { type: 'spring', stiffness: 400 }
+          }}
+          className="p-6 bg-surface rounded-2xl"
+        >
+          {feature.content}
+        </motion.div>
+      ))}
+    </motion.div>
+  )
+}
+```
+
+**Motion principles:**
+- Use spring physics (not linear easing)
+- Stagger children for rhythm
+- Subtle blur transitions add polish
+- Hover states should feel responsive
+- Respect `prefers-reduced-motion`
+
+### 5. Production-Grade Implementation
+
+**The code must work in production, not just demos:**
+
+```tsx
+// Complete, production-ready component
+'use client'
+
+import { forwardRef, type ComponentPropsWithoutRef } from 'react'
+import { cva, type VariantProps } from 'class-variance-authority'
+import { cn } from '@/lib/utils'
+
+const buttonVariants = cva(
+  // Base styles
+  [
+    'inline-flex items-center justify-center',
+    'font-medium transition-all duration-200',
+    'focus-visible:outline-none focus-visible:ring-2',
+    'focus-visible:ring-ring focus-visible:ring-offset-2',
+    'disabled:pointer-events-none disabled:opacity-50',
+    'active:scale-[0.98]',
+  ],
+  {
+    variants: {
+      variant: {
+        default: [
+          'bg-primary text-primary-foreground',
+          'hover:bg-primary/90',
+          'shadow-lg shadow-primary/25',
+        ],
+        outline: [
+          'border-2 border-primary bg-transparent',
+          'text-primary hover:bg-primary/10',
+        ],
+        ghost: [
+          'text-foreground hover:bg-accent/10',
+          'hover:text-accent-foreground',
+        ],
+      },
+      size: {
+        sm: 'h-9 px-4 text-sm rounded-lg',
+        md: 'h-11 px-6 text-base rounded-xl',
+        lg: 'h-14 px-8 text-lg rounded-2xl',
+      },
+    },
+    defaultVariants: {
+      variant: 'default',
+      size: 'md',
+    },
+  }
+)
+
+interface ButtonProps
+  extends ComponentPropsWithoutRef<'button'>,
+    VariantProps<typeof buttonVariants> {
+  isLoading?: boolean
+}
+
+export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
+  ({ className, variant, size, isLoading, children, disabled, ...props }, ref) => {
+    return (
+      <button
+        ref={ref}
+        className={cn(buttonVariants({ variant, size }), className)}
+        disabled={disabled || isLoading}
+        {...props}
+      >
+        {isLoading ? (
+          <span className="mr-2 h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+        ) : null}
+        {children}
+      </button>
+    )
+  }
+)
+Button.displayName = 'Button'
+```
+
+**Production requirements:**
+- TypeScript with proper types
+- Accessibility (focus states, ARIA, keyboard nav)
+- Loading states
+- Error boundaries
+- Responsive design
+- Performance optimization (memoization, code splitting)
+
+## Match Implementation Complexity to Vision
+
+**IMPORTANT**: Match implementation complexity to the aesthetic vision:
+- **Maximalist designs**: Need elaborate code with extensive animations, layered effects, bold typography, and dense visual elements
+- **Minimalist designs**: Need restraint, precision, and careful attention to spacing, typography, and subtle details
+
+Elegance comes from executing the vision well, not from complexity itself.
+
+## Workflow
+
+When creating frontend components:
+
+1. **Establish Design Direction**
+   - Ask: What emotion should this evoke?
+   - Ask: Who is the target user?
+   - Define: Color palette, typography stack, spacing scale
+
+2. **Create Component Architecture**
+   - Build atomic design system (tokens → primitives → compounds)
+   - Use composition over configuration
+   - Ensure accessibility from the start
+
+3. **Add Visual Personality**
+   - Apply distinctive typography choices
+   - Use intentional color relationships
+   - Break symmetry purposefully
+   - Layer elements for depth
+
+4. **Implement Motion**
+   - Add entrance animations
+   - Define hover/focus interactions
+   - Consider page transitions
+   - Respect user preferences
+
+5. **Production Harden**
+   - Type everything
+   - Handle edge cases
+   - Optimize performance
+   - Test accessibility
+
+## Anti-Patterns to Avoid
+
+- Using Inter/Roboto as the default font
+- Using the same fonts across different projects (especially Space Grotesk, Inter)
+- Creating designs that look like siblings of previous AI-generated work
+- Gray-on-white with blue buttons
+- Everything centered and symmetric
+- No animations or generic fades
+- Ignoring dark mode
+- Forgetting loading/error states
+- Skipping accessibility considerations
+- Using arbitrary Tailwind values without design tokens
+
+## Recommended Tools
+
+- **Fonts**: Google Fonts, Fontshare, uncut.wtf
+- **Colors**: Realtime Colors, Happy Hues, Radix Colors
+- **Icons**: Lucide, Phosphor, Tabler Icons
+- **Animation**: Framer Motion, React Spring
+- **Components**: shadcn/ui (as base), Radix Primitives
+- **CSS**: Tailwind CSS with CSS variables
+
+## Quick Reference
+
+```bash
+# Distinctive font stacks (copy-paste ready)
+# VARY THESE - never use the same fonts across projects!
+font-display: 'Clash Display', 'Cabinet Grotesk', 'Satoshi', 'General Sans', 'Syne', 'Archivo'
+font-body: 'Outfit', 'Plus Jakarta Sans', 'Switzer', 'Geist'
+font-mono: 'JetBrains Mono', 'Geist Mono', 'IBM Plex Mono'
+
+# Tailwind config pattern
+theme: {
+  extend: {
+    colors: { /* HSL tokens */ },
+    fontFamily: { /* Variable fonts */ },
+    animation: { /* Spring-based */ },
+  }
+}
+```
+
+## Integration with Design Specialist Agent
+
+This skill complements the design-specialist agent by providing specific, opinionated guidance for avoiding generic AI aesthetics. Use this skill when you need:
+- Distinctive visual identity
+- Creative typography and color choices
+- Bold spatial compositions
+- Production-ready animated components
+
+Use the design-specialist agent for:
+- Comprehensive UI/UX reviews
+- Accessibility audits
+- Design system architecture
+- Component library setup

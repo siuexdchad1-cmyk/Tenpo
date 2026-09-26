@@ -49,7 +49,7 @@ export const BrainDumpDrawer: React.FC<BrainDumpDrawerProps> = ({ isOpen, onClos
         </p>
 
         {/* Rapid Capture Input */}
-        <form onSubmit={handleCapture} className="flex flex-col gap-2">
+        <form onSubmit={handleCapture} className="flex flex-col gap-2.5">
           <textarea
             ref={inputRef}
             rows={3}
@@ -61,14 +61,14 @@ export const BrainDumpDrawer: React.FC<BrainDumpDrawerProps> = ({ isOpen, onClos
                 handleCapture(e);
               }
             }}
-            className="w-full p-3 rounded-2xl bg-white/[0.05] border border-white/15 text-sm text-white placeholder-white/40 outline-none focus:border-indigo-400 resize-none shadow-inner"
+            className="w-full p-3 rounded-2xl bg-white/[0.05] border border-white/15 text-sm text-foreground placeholder-foreground/40 outline-none focus:border-primary/50 resize-none shadow-inner"
           />
           <div className="flex items-center justify-between">
-            <span className="text-[10px] text-white/40">Shortcut: Ctrl/Cmd + J opens this drawer</span>
+            <span className="text-[10px] text-foreground/40">Shortcut: Ctrl/Cmd + J opens this drawer</span>
             <button
               type="submit"
               disabled={!inputText.trim()}
-              className="flex items-center gap-1.5 px-4 py-2 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 text-white text-xs font-semibold rounded-xl shadow-lg transition-all"
+              className="min-h-[36px] flex items-center gap-1.5 px-4 py-2 bg-primary hover:bg-primary-hover active:scale-[0.96] disabled:opacity-40 text-primary-foreground text-xs font-bold rounded-xl shadow-lg transition-[transform,background-color] duration-150 ease-spring"
             >
               <span>Capture & Close</span>
               <Send size={13} />
@@ -79,13 +79,13 @@ export const BrainDumpDrawer: React.FC<BrainDumpDrawerProps> = ({ isOpen, onClos
         {/* Review Later List */}
         <div className="flex flex-col gap-2.5 mt-2">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-white/60 uppercase tracking-wider">
+            <span className="text-xs font-semibold text-foreground/60 uppercase tracking-wider tabular-nums">
               Review Later ({items.length})
             </span>
             {items.length > 0 && (
               <button
                 onClick={clearAll}
-                className="text-[11px] text-white/40 hover:text-rose-400 transition-colors"
+                className="text-[11px] text-foreground/40 hover:text-rose-400 active:scale-[0.96] transition-[transform,color]"
               >
                 Clear all
               </button>
@@ -93,7 +93,7 @@ export const BrainDumpDrawer: React.FC<BrainDumpDrawerProps> = ({ isOpen, onClos
           </div>
 
           {items.length === 0 ? (
-            <div className="py-8 text-center text-white/30 text-xs">
+            <div className="py-8 text-center text-foreground/30 text-xs">
               Brain dump is clear. Your mind is free to focus!
             </div>
           ) : (
@@ -101,12 +101,12 @@ export const BrainDumpDrawer: React.FC<BrainDumpDrawerProps> = ({ isOpen, onClos
               {items.map((item) => (
                 <div
                   key={item.id}
-                  className="p-3 rounded-2xl bg-white/[0.03] border border-white/10 flex flex-col gap-2 group hover:bg-white/[0.05] transition-all"
+                  className="p-3.5 rounded-2xl bg-white/[0.03] border border-white/10 flex flex-col gap-2 group hover:bg-white/[0.05] transition-[background-color] duration-150 ease-spring"
                 >
-                  <p className="text-xs text-white/85 whitespace-pre-wrap">{item.content}</p>
+                  <p className="text-xs text-foreground/85 whitespace-pre-wrap">{item.content}</p>
 
                   <div className="flex items-center justify-between pt-1 border-t border-white/5">
-                    <span className="text-[10px] text-white/30">
+                    <span className="text-[10px] text-foreground/30 tabular-nums">
                       {new Date(item.createdAt).toLocaleTimeString([], {
                         hour: '2-digit',
                         minute: '2-digit',
@@ -116,7 +116,7 @@ export const BrainDumpDrawer: React.FC<BrainDumpDrawerProps> = ({ isOpen, onClos
                     <div className="flex items-center gap-2">
                       <button
                         onClick={() => handleConvertToTask(item.id, item.content)}
-                        className="flex items-center gap-1 text-[11px] text-indigo-300 hover:text-indigo-200 bg-indigo-500/10 px-2 py-1 rounded-lg transition-colors"
+                        className="min-h-[28px] flex items-center gap-1 text-[11px] text-primary hover:text-primary-hover bg-primary/10 hover:bg-primary/20 px-2.5 py-1 rounded-lg active:scale-[0.96] transition-[transform,background-color,color] duration-150 ease-spring font-medium"
                         title="Convert to Task in To-Do Drawer"
                       >
                         <span>Move to Tasks</span>
@@ -125,7 +125,7 @@ export const BrainDumpDrawer: React.FC<BrainDumpDrawerProps> = ({ isOpen, onClos
 
                       <button
                         onClick={() => deleteItem(item.id)}
-                        className="p-1 text-white/30 hover:text-rose-400 rounded-md transition-colors"
+                        className="h-7 w-7 min-h-[28px] min-w-[28px] inline-flex items-center justify-center text-foreground/30 hover:text-rose-400 rounded-md hover:bg-rose-500/10 active:scale-[0.96] transition-[transform,color,background-color] duration-150 ease-spring"
                         title="Delete note"
                       >
                         <Trash2 size={13} />

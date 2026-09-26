@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { Drawer } from '../ui/Drawer';
+import { Progress } from '../ui/Progress';
 import { useSubjectStore, Subject } from '../../store/subjectStore';
 import { useTaskStore, TaskItem } from '../../store/taskStore';
 import { useTimerStore } from '../../store/timerStore';
@@ -35,7 +36,7 @@ export const TodoDrawer: React.FC<TodoDrawerProps> = ({ isOpen, onClose, onOpenG
 
   // New Subject form state
   const [newSubName, setNewSubName] = useState('');
-  const [newSubColor, setNewSubColor] = useState('#6366f1');
+  const [newSubColor, setNewSubColor] = useState('#eab308');
   const [newSubGoalHours, setNewSubGoalHours] = useState(40);
   const [isAddingSubject, setIsAddingSubject] = useState(false);
 
@@ -95,24 +96,24 @@ export const TodoDrawer: React.FC<TodoDrawerProps> = ({ isOpen, onClose, onOpenG
     <Drawer isOpen={isOpen} onClose={onClose} title="Study Workspace & Tasks" side="left" width="max-w-lg">
       <div className="flex flex-col gap-5">
         {/* Sub-navigation tabs */}
-        <div className="flex items-center justify-between border-b border-white/10 pb-3">
+        <div className="flex items-center justify-between border-b border-white/[0.08] pb-3">
           <div className="flex items-center gap-2">
             <button
               onClick={() => setActiveTab('tasks')}
-              className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all ${
+              className={`min-h-[36px] px-3.5 py-1.5 rounded-xl text-xs font-semibold active:scale-[0.96] transition-[transform,background-color,color] duration-150 ease-spring outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                 activeTab === 'tasks'
-                  ? 'bg-white/20 text-white shadow-md'
-                  : 'text-white/60 hover:text-white hover:bg-white/5'
+                  ? 'bg-white/20 text-foreground shadow-md'
+                  : 'text-foreground/60 hover:text-foreground hover:bg-white/5'
               }`}
             >
               To-Do Tasks
             </button>
             <button
               onClick={() => setActiveTab('subjects')}
-              className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all ${
+              className={`min-h-[36px] px-3.5 py-1.5 rounded-xl text-xs font-semibold active:scale-[0.96] transition-[transform,background-color,color] duration-150 ease-spring outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                 activeTab === 'subjects'
-                  ? 'bg-white/20 text-white shadow-md'
-                  : 'text-white/60 hover:text-white hover:bg-white/5'
+                  ? 'bg-white/20 text-foreground shadow-md'
+                  : 'text-foreground/60 hover:text-foreground hover:bg-white/5'
               }`}
             >
               Subjects & Topics
@@ -124,7 +125,7 @@ export const TodoDrawer: React.FC<TodoDrawerProps> = ({ isOpen, onClose, onOpenG
               onClose();
               onOpenGoalPlanner();
             }}
-            className="flex items-center gap-1.5 text-xs text-indigo-300 hover:text-indigo-200 bg-indigo-500/10 hover:bg-indigo-500/20 px-2.5 py-1.5 rounded-xl border border-indigo-500/30 transition-all"
+            className="min-h-[36px] flex items-center gap-1.5 text-xs text-primary hover:text-primary-hover bg-primary/10 hover:bg-primary/20 px-3 py-1.5 rounded-xl border border-primary/30 active:scale-[0.96] transition-[transform,background-color,color] duration-150 ease-spring outline-none focus-visible:ring-2 focus-visible:ring-ring"
             title="Generate structured study plan using Gemini"
           >
             <Sparkles size={13} />
@@ -136,19 +137,19 @@ export const TodoDrawer: React.FC<TodoDrawerProps> = ({ isOpen, onClose, onOpenG
         {activeTab === 'tasks' && (
           <div className="flex flex-col gap-4">
             {/* Quick Add Task Form */}
-            <form onSubmit={handleCreateTask} className="flex flex-col gap-2 p-3 rounded-2xl bg-white/[0.04] border border-white/10">
+            <form onSubmit={handleCreateTask} className="flex flex-col gap-2.5 p-3.5 rounded-2xl bg-white/[0.04] border border-white/10 shadow-md">
               <input
                 type="text"
                 placeholder="What are you working on next?"
                 value={newTaskTitle}
                 onChange={(e) => setNewTaskTitle(e.target.value)}
-                className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-sm text-white placeholder-white/40 outline-none focus:border-indigo-400"
+                className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-sm text-foreground placeholder-foreground/40 outline-none focus:border-primary/50"
               />
               <div className="flex items-center gap-2">
                 <select
                   value={newTaskSubjectId}
                   onChange={(e) => setNewTaskSubjectId(e.target.value)}
-                  className="flex-1 bg-[#161b22] text-xs text-white/80 border border-white/10 rounded-xl px-2.5 py-2 outline-none"
+                  className="flex-1 bg-[#161b22] text-xs text-foreground/80 border border-white/10 rounded-xl px-2.5 py-2 outline-none focus:border-primary/50"
                 >
                   <option value="">No Subject Tag</option>
                   {subjects.map((sub) => (
@@ -159,23 +160,23 @@ export const TodoDrawer: React.FC<TodoDrawerProps> = ({ isOpen, onClose, onOpenG
                 </select>
 
                 <div className="flex items-center gap-1.5 bg-[#161b22] border border-white/10 rounded-xl px-2.5 py-1.5">
-                  <Clock size={13} className="text-white/50" />
-                  <span className="text-xs text-white/50">Est:</span>
+                  <Clock size={13} className="text-foreground/50" />
+                  <span className="text-xs text-foreground/50">Est:</span>
                   <input
                     type="number"
                     min={1}
                     max={12}
                     value={newTaskPomodoros}
                     onChange={(e) => setNewTaskPomodoros(Number(e.target.value))}
-                    className="w-10 bg-transparent text-xs text-white font-medium text-center outline-none"
+                    className="w-10 bg-transparent text-xs text-foreground font-medium text-center outline-none tabular-nums"
                   />
-                  <span className="text-xs text-white/50">🍅</span>
+                  <span className="text-xs text-foreground/50">🍅</span>
                 </div>
 
                 <button
                   type="submit"
                   disabled={!newTaskTitle.trim()}
-                  className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 text-white text-xs font-semibold rounded-xl shadow-lg transition-all"
+                  className="min-h-[36px] px-4 py-2 bg-primary hover:bg-primary-hover active:scale-[0.96] disabled:opacity-40 text-primary-foreground text-xs font-bold rounded-xl shadow-lg transition-[transform,background-color] duration-150 ease-spring"
                 >
                   Add
                 </button>
@@ -197,9 +198,9 @@ export const TodoDrawer: React.FC<TodoDrawerProps> = ({ isOpen, onClose, onOpenG
                     <div
                       key={task.id}
                       onClick={() => handleSelectTask(task)}
-                      className={`group flex items-center justify-between p-3.5 rounded-2xl cursor-pointer transition-all duration-200 border ${
+                      className={`group flex items-center justify-between p-3.5 rounded-2xl cursor-pointer active:scale-[0.98] transition-[transform,background-color,border-color] duration-150 ease-spring border ${
                         isSelected
-                          ? 'bg-indigo-600/15 border-indigo-500/40 shadow-lg shadow-indigo-500/5'
+                          ? 'bg-primary/10 border-primary/40 shadow-lg shadow-primary/5'
                           : 'bg-white/[0.03] hover:bg-white/[0.07] border-white/10'
                       }`}
                     >
@@ -210,7 +211,7 @@ export const TodoDrawer: React.FC<TodoDrawerProps> = ({ isOpen, onClose, onOpenG
                             handleSelectTask(task);
                           }}
                           className={`p-1 rounded-lg transition-colors ${
-                            isSelected ? 'text-indigo-400' : 'text-white/30 group-hover:text-white/60'
+                            isSelected ? 'text-primary' : 'text-foreground/30 group-hover:text-foreground/60'
                           }`}
                         >
                           {task.status === 'completed' ? (
@@ -224,10 +225,10 @@ export const TodoDrawer: React.FC<TodoDrawerProps> = ({ isOpen, onClose, onOpenG
                           <span
                             className={`text-sm truncate font-medium ${
                               task.status === 'completed'
-                                ? 'line-through text-white/40'
+                                ? 'line-through text-foreground/40'
                                 : isSelected
-                                ? 'text-white'
-                                : 'text-white/80'
+                                ? 'text-foreground'
+                                : 'text-foreground/80'
                             }`}
                           >
                             {task.title}
@@ -236,7 +237,7 @@ export const TodoDrawer: React.FC<TodoDrawerProps> = ({ isOpen, onClose, onOpenG
                           <div className="flex items-center gap-2 mt-0.5">
                             {subject && (
                               <span
-                                className="text-[10px] px-2 py-0.5 rounded-md font-medium"
+                                className="text-[10px] px-2 py-0.5 rounded-md font-semibold"
                                 style={{
                                   backgroundColor: `${subject.color}20`,
                                   color: subject.color,
@@ -245,7 +246,7 @@ export const TodoDrawer: React.FC<TodoDrawerProps> = ({ isOpen, onClose, onOpenG
                                 {subject.name}
                               </span>
                             )}
-                            <span className="text-[11px] text-white/40">
+                            <span className="text-[11px] text-foreground/40 tabular-nums">
                               {task.completedPomodoros} / {task.estimatedPomodoros} 🍅
                             </span>
                           </div>
@@ -258,7 +259,7 @@ export const TodoDrawer: React.FC<TodoDrawerProps> = ({ isOpen, onClose, onOpenG
                             e.stopPropagation();
                             deleteTask(task.id);
                           }}
-                          className="p-1.5 text-white/40 hover:text-rose-400 rounded-lg hover:bg-rose-500/10 transition-colors"
+                          className="h-8 w-8 min-h-[32px] min-w-[32px] inline-flex items-center justify-center text-foreground/40 hover:text-rose-400 rounded-lg hover:bg-rose-500/10 active:scale-[0.96] transition-[transform,color,background-color] duration-150 ease-spring"
                           title="Delete task"
                         >
                           <Trash2 size={15} />
@@ -277,18 +278,18 @@ export const TodoDrawer: React.FC<TodoDrawerProps> = ({ isOpen, onClose, onOpenG
           <div className="flex flex-col gap-5">
             {/* Add Subject Accordion */}
             {isAddingSubject ? (
-              <form onSubmit={handleCreateSubject} className="p-4 rounded-2xl bg-white/[0.04] border border-white/10 flex flex-col gap-3">
-                <span className="text-xs font-semibold text-white/80">Add New Subject</span>
+              <form onSubmit={handleCreateSubject} className="p-4 rounded-2xl bg-white/[0.04] border border-white/10 flex flex-col gap-3 shadow-md">
+                <span className="text-xs font-semibold text-foreground/80">Add New Subject</span>
                 <input
                   type="text"
                   placeholder="Subject Name (e.g. Distributed Systems)"
                   value={newSubName}
                   onChange={(e) => setNewSubName(e.target.value)}
-                  className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs text-white placeholder-white/40 outline-none focus:border-indigo-400"
+                  className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs text-foreground placeholder-foreground/40 outline-none focus:border-primary/50"
                 />
                 <div className="flex items-center justify-between gap-3">
                   <div className="flex items-center gap-2">
-                    <span className="text-xs text-white/60">Color:</span>
+                    <span className="text-xs text-foreground/60">Color:</span>
                     <input
                       type="color"
                       value={newSubColor}
@@ -297,29 +298,29 @@ export const TodoDrawer: React.FC<TodoDrawerProps> = ({ isOpen, onClose, onOpenG
                     />
                   </div>
                   <div className="flex items-center gap-1.5">
-                    <span className="text-xs text-white/60">Goal:</span>
+                    <span className="text-xs text-foreground/60">Goal:</span>
                     <input
                       type="number"
                       min={5}
                       max={500}
                       value={newSubGoalHours}
                       onChange={(e) => setNewSubGoalHours(Number(e.target.value))}
-                      className="w-16 bg-white/5 border border-white/10 rounded-lg px-2 py-1 text-xs text-white text-center outline-none"
+                      className="w-16 bg-white/5 border border-white/10 rounded-lg px-2 py-1 text-xs text-foreground text-center outline-none tabular-nums"
                     />
-                    <span className="text-xs text-white/40">hrs</span>
+                    <span className="text-xs text-foreground/40">hrs</span>
                   </div>
                 </div>
                 <div className="flex items-center justify-end gap-2 mt-1">
                   <button
                     type="button"
                     onClick={() => setIsAddingSubject(false)}
-                    className="px-3 py-1.5 text-xs text-white/60 hover:text-white rounded-lg"
+                    className="min-h-[32px] px-3 py-1.5 text-xs text-foreground/60 hover:text-foreground rounded-lg active:scale-[0.96] transition-transform"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
-                    className="px-4 py-1.5 text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg shadow-md"
+                    className="min-h-[32px] px-4 py-1.5 text-xs font-bold bg-primary hover:bg-primary-hover active:scale-[0.96] text-primary-foreground rounded-xl shadow-md transition-[transform,background-color] duration-150 ease-spring"
                   >
                     Save Subject
                   </button>
@@ -328,7 +329,7 @@ export const TodoDrawer: React.FC<TodoDrawerProps> = ({ isOpen, onClose, onOpenG
             ) : (
               <button
                 onClick={() => setIsAddingSubject(true)}
-                className="flex items-center justify-center gap-2 p-3 rounded-2xl border border-dashed border-white/20 hover:border-white/40 text-white/70 hover:text-white text-xs font-semibold transition-all hover:bg-white/[0.02]"
+                className="min-h-[44px] flex items-center justify-center gap-2 p-3 rounded-2xl border border-dashed border-white/20 hover:border-white/40 text-foreground/70 hover:text-foreground text-xs font-semibold active:scale-[0.96] transition-[transform,border-color,background-color] duration-150 ease-spring hover:bg-white/[0.02]"
               >
                 <Plus size={15} />
                 <span>Create New Subject</span>
@@ -353,15 +354,15 @@ export const TodoDrawer: React.FC<TodoDrawerProps> = ({ isOpen, onClose, onOpenG
                           className="w-3.5 h-3.5 rounded-full"
                           style={{ backgroundColor: sub.color }}
                         />
-                        <span className="font-semibold text-sm text-white">{sub.name}</span>
+                        <span className="font-semibold text-sm text-foreground">{sub.name}</span>
                       </div>
                       <div className="flex items-center gap-2">
-                        <span className="text-xs text-white/50">
+                        <span className="text-xs text-foreground/50 tabular-nums">
                           {progress.hoursLogged} / {sub.goalHours} hrs
                         </span>
                         <button
                           onClick={() => deleteSubject(sub.id)}
-                          className="p-1 text-white/30 hover:text-rose-400 rounded-md transition-colors"
+                          className="p-1 text-foreground/30 hover:text-rose-400 rounded-md transition-colors"
                           title="Delete subject"
                         >
                           <Trash2 size={14} />
@@ -369,20 +370,12 @@ export const TodoDrawer: React.FC<TodoDrawerProps> = ({ isOpen, onClose, onOpenG
                       </div>
                     </div>
 
-                    {/* Derived Progress Bar */}
-                    <div className="w-full bg-white/10 h-2 rounded-full overflow-hidden">
-                      <div
-                        className="h-full rounded-full transition-all duration-500"
-                        style={{
-                          width: `${progress.percentage}%`,
-                          backgroundColor: sub.color,
-                        }}
-                      />
-                    </div>
+                    {/* Derived Progress Bar using Progress primitive */}
+                    <Progress value={progress.percentage} max={100} barColor={sub.color} className="h-2" />
 
                     {/* Topic Checklist */}
                     <div className="flex flex-col gap-1.5 mt-1 pt-2 border-t border-white/5">
-                      <span className="text-[11px] font-semibold text-white/50 uppercase tracking-wider">
+                      <span className="text-[11px] font-semibold text-foreground/50 uppercase tracking-wider tabular-nums">
                         Topic Checklist ({subjectTopics.filter((t) => t.completed).length}/
                         {subjectTopics.length})
                       </span>
@@ -391,7 +384,7 @@ export const TodoDrawer: React.FC<TodoDrawerProps> = ({ isOpen, onClose, onOpenG
                         <div
                           key={topic.id}
                           onClick={() => toggleTopic(topic.id)}
-                          className="flex items-center justify-between py-1 px-2 rounded-lg hover:bg-white/5 cursor-pointer text-xs group"
+                          className="flex items-center justify-between py-1.5 px-2 rounded-xl hover:bg-white/5 cursor-pointer text-xs group active:scale-[0.98] transition-transform"
                         >
                           <div className="flex items-center gap-2">
                             <span
@@ -405,13 +398,13 @@ export const TodoDrawer: React.FC<TodoDrawerProps> = ({ isOpen, onClose, onOpenG
                             </span>
                             <span
                               className={`${
-                                topic.completed ? 'line-through text-white/30' : 'text-white/80'
+                                topic.completed ? 'line-through text-foreground/30' : 'text-foreground/85'
                               }`}
                             >
                               {topic.name}
                             </span>
                           </div>
-                          <span className="text-[10px] text-white/30">
+                          <span className="text-[10px] text-foreground/40 tabular-nums">
                             ~{topic.estimatedHours}h
                           </span>
                         </div>
@@ -429,11 +422,11 @@ export const TodoDrawer: React.FC<TodoDrawerProps> = ({ isOpen, onClose, onOpenG
                           onKeyDown={(e) => {
                             if (e.key === 'Enter') handleAddTopicToSubject(sub.id);
                           }}
-                          className="flex-1 bg-white/5 border border-white/10 rounded-xl px-2.5 py-1.5 text-xs text-white placeholder-white/30 outline-none focus:border-indigo-400"
+                          className="flex-1 bg-white/5 border border-white/10 rounded-xl px-2.5 py-1.5 text-xs text-foreground placeholder-foreground/30 outline-none focus:border-primary/50"
                         />
                         <button
                           onClick={() => handleAddTopicToSubject(sub.id)}
-                          className="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-medium"
+                          className="min-h-[32px] px-3 py-1.5 rounded-xl bg-white/[0.08] hover:bg-white/[0.14] active:scale-[0.96] text-foreground text-xs font-semibold transition-[transform,background-color] duration-150 ease-spring"
                         >
                           Add
                         </button>

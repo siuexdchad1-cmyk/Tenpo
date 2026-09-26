@@ -13,14 +13,14 @@ export const GlassCard: React.FC<GlassCardProps> = ({
   ...props
 }) => {
   const variantStyles = {
-    surface: 'bg-black/40 backdrop-blur-xl border border-white/10 shadow-2xl',
-    subtle: 'bg-white/[0.04] backdrop-blur-md border border-white/[0.08]',
-    glow: 'bg-black/50 backdrop-blur-2xl border border-indigo-500/30 shadow-[0_0_25px_rgba(99,102,241,0.15)]',
+    surface: 'bg-black/45 backdrop-blur-2xl border border-white/[0.09] shadow-2xl',
+    subtle: 'bg-white/[0.03] backdrop-blur-md border border-white/[0.06]',
+    glow: 'bg-black/50 backdrop-blur-2xl border border-primary/30 shadow-[0_0_25px_var(--primary-muted)]',
   };
 
   return (
     <div
-      className={`rounded-2xl transition-all duration-300 ${variantStyles[variant]} ${className}`}
+      className={`rounded-2xl transition-[background-color,border-color,box-shadow] duration-200 ease-spring ${variantStyles[variant]} ${className}`}
       {...props}
     >
       {children}

@@ -100,7 +100,7 @@ export const TimerControls: React.FC = () => {
     // Draw background and text
     ctx.fillStyle = '#0d1117';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.fillStyle = '#6366f1';
+    ctx.fillStyle = '#e5a528';
     ctx.font = 'bold 20px sans-serif';
     ctx.fillText('TENPO FOCUS', 20, 40);
 
@@ -133,7 +133,7 @@ export const TimerControls: React.FC = () => {
       {/* Reset Button */}
       <button
         onClick={resetTimer}
-        className="p-3.5 sm:p-4 rounded-2xl bg-white/10 hover:bg-white/20 active:scale-95 text-white/80 hover:text-white border border-white/10 backdrop-blur-xl shadow-xl transition-all"
+        className="h-12 w-12 min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-2xl bg-white/[0.08] hover:bg-white/[0.14] active:scale-[0.96] text-white/80 hover:text-white border border-white/10 backdrop-blur-xl shadow-xl transition-[transform,background-color,border-color,color] duration-150 ease-spring outline-none focus-visible:ring-2 focus-visible:ring-ring"
         title="Reset Timer (Esc)"
         aria-label="Reset timer"
       >
@@ -143,10 +143,10 @@ export const TimerControls: React.FC = () => {
       {/* Main Play / Pause Giant Glass Button */}
       <button
         onClick={toggleTimer}
-        className={`px-8 sm:px-10 py-4 sm:py-5 rounded-3xl font-semibold text-lg sm:text-xl flex items-center gap-3 transition-all duration-200 active:scale-95 shadow-2xl border ${
+        className={`px-8 sm:px-10 py-4 sm:py-5 min-h-[56px] rounded-3xl font-bold text-lg sm:text-xl flex items-center gap-3 transition-[transform,background-color,border-color,box-shadow,color] duration-150 ease-spring active:scale-[0.96] shadow-2xl border outline-none focus-visible:ring-2 focus-visible:ring-ring ${
           isRunning
-            ? 'bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border-amber-400/40 shadow-amber-500/20'
-            : 'bg-white/20 hover:bg-white/30 text-white border-white/30 shadow-[0_0_30px_rgba(255,255,255,0.15)]'
+            ? 'bg-amber-500/20 hover:bg-amber-500/25 text-amber-200 border-amber-400/40 shadow-amber-500/20'
+            : 'bg-primary hover:bg-primary-hover text-primary-foreground border-primary/50 shadow-[0_0_35px_var(--primary-muted)]'
         } backdrop-blur-2xl`}
         title="Start or Pause (Space)"
         aria-label={isRunning ? 'Pause timer' : 'Start timer'}
@@ -154,12 +154,12 @@ export const TimerControls: React.FC = () => {
         {isRunning ? (
           <>
             <Pause size={24} className="fill-current" />
-            <span>PAUSE</span>
+            <span className="tracking-wider">PAUSE</span>
           </>
         ) : (
           <>
             <Play size={24} className="fill-current ml-0.5" />
-            <span>FOCUS</span>
+            <span className="tracking-wider">FOCUS</span>
           </>
         )}
       </button>
@@ -167,7 +167,7 @@ export const TimerControls: React.FC = () => {
       {/* Skip Phase Button */}
       <button
         onClick={skipPhase}
-        className="p-3.5 sm:p-4 rounded-2xl bg-white/10 hover:bg-white/20 active:scale-95 text-white/80 hover:text-white border border-white/10 backdrop-blur-xl shadow-xl transition-all"
+        className="h-12 w-12 min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-2xl bg-white/[0.08] hover:bg-white/[0.14] active:scale-[0.96] text-white/80 hover:text-white border border-white/10 backdrop-blur-xl shadow-xl transition-[transform,background-color,border-color,color] duration-150 ease-spring outline-none focus-visible:ring-2 focus-visible:ring-ring"
         title="Skip to next phase"
         aria-label="Skip phase"
       >
@@ -177,7 +177,7 @@ export const TimerControls: React.FC = () => {
       {/* Picture-in-Picture Button */}
       <button
         onClick={handleTogglePiP}
-        className="p-3.5 sm:p-4 rounded-2xl bg-white/10 hover:bg-white/20 active:scale-95 text-white/80 hover:text-white border border-white/10 backdrop-blur-xl shadow-xl transition-all"
+        className="h-12 w-12 min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-2xl bg-white/[0.08] hover:bg-white/[0.14] active:scale-[0.96] text-white/80 hover:text-white border border-white/10 backdrop-blur-xl shadow-xl transition-[transform,background-color,border-color,color] duration-150 ease-spring outline-none focus-visible:ring-2 focus-visible:ring-ring"
         title="Pop out Floating Mini-Player (PiP)"
         aria-label="Picture in picture"
       >

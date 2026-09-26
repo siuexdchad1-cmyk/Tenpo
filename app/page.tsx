@@ -197,37 +197,39 @@ export default function Home() {
 
           {/* Top Brand & Mode Bar (Zen Fades during study) */}
           <header
-            className={`w-full max-w-5xl flex items-center justify-between transition-opacity duration-700 ${
-              isZenFaded ? 'opacity-0 pointer-events-none' : 'opacity-100'
+            className={`w-full max-w-5xl flex items-center justify-between transition-opacity ${
+              isZenFaded
+                ? 'opacity-0 pointer-events-none duration-500 ease-in-out'
+                : 'opacity-100 duration-150 ease-out'
             }`}
           >
             <div className="flex items-center gap-3">
-              <span className="text-xl font-black tracking-widest text-white drop-shadow-md">
+              <span className="text-xl font-black tracking-widest text-foreground drop-shadow-md">
                 TENPO
               </span>
-              <span className="text-[10px] px-2 py-0.5 rounded-full bg-white/10 text-white/60 font-semibold tracking-wider uppercase border border-white/10">
+              <span className="text-[10px] px-2.5 py-0.5 rounded-full bg-white/[0.08] text-foreground/70 font-semibold tracking-wider uppercase border border-white/10">
                 Focus Sanctuary
               </span>
             </div>
 
-            {/* Mode Switcher pill */}
-            <div className="flex items-center gap-1 p-1 rounded-2xl bg-black/40 backdrop-blur-xl border border-white/10">
+            {/* Mode Switcher pill (Pomodoro / Flow) */}
+            <div className="relative flex items-center p-1 rounded-2xl bg-black/45 backdrop-blur-2xl border border-white/10 shadow-lg">
               <button
                 onClick={() => useTimerStore.getState().setMode('pomodoro')}
-                className={`px-3 py-1 rounded-xl text-xs font-semibold transition-all ${
+                className={`min-h-[36px] px-3.5 py-1.5 rounded-xl text-xs font-semibold active:scale-[0.96] transition-[transform,background-color,color] duration-150 ease-spring outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                   mode === 'pomodoro'
-                    ? 'bg-indigo-600 text-white shadow-md'
-                    : 'text-white/60 hover:text-white'
+                    ? 'bg-primary text-primary-foreground shadow-md font-bold'
+                    : 'text-foreground/60 hover:text-foreground'
                 }`}
               >
                 Pomodoro
               </button>
               <button
                 onClick={() => useTimerStore.getState().setMode('flow')}
-                className={`px-3 py-1 rounded-xl text-xs font-semibold transition-all ${
+                className={`min-h-[36px] px-3.5 py-1.5 rounded-xl text-xs font-semibold active:scale-[0.96] transition-[transform,background-color,color] duration-150 ease-spring outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                   mode === 'flow'
-                    ? 'bg-indigo-600 text-white shadow-md'
-                    : 'text-white/60 hover:text-white'
+                    ? 'bg-primary text-primary-foreground shadow-md font-bold'
+                    : 'text-foreground/60 hover:text-foreground'
                 }`}
               >
                 Flow (Count-up)
@@ -239,8 +241,10 @@ export default function Home() {
           <section className="flex flex-col items-center justify-center my-auto z-10 w-full max-w-3xl">
             <TimerDisplay />
             <div
-              className={`transition-opacity duration-700 ${
-                isZenFaded ? 'opacity-20 hover:opacity-100' : 'opacity-100'
+              className={`transition-opacity ${
+                isZenFaded
+                  ? 'opacity-20 hover:opacity-100 duration-500 ease-in-out'
+                  : 'opacity-100 duration-150 ease-out'
               }`}
             >
               <TimerControls />
@@ -249,8 +253,10 @@ export default function Home() {
 
           {/* Bottom Dock Nav (Fades during Zen Mode) */}
           <div
-            className={`w-full transition-opacity duration-700 ${
-              isZenFaded ? 'opacity-0 pointer-events-none' : 'opacity-100'
+            className={`w-full transition-opacity ${
+              isZenFaded
+                ? 'opacity-0 pointer-events-none duration-500 ease-in-out'
+                : 'opacity-100 duration-150 ease-out'
             }`}
           >
             <BottomNav

@@ -2,10 +2,22 @@
   "version": 1,
   "skills": {
     "frontend-design": {
-      "source": "anthropics/skills",
+      "source": "diegosouzapw/awesome-omni-skill",
       "sourceType": "github",
-      "skillPath": "skills/frontend-design/SKILL.md",
-      "computedHash": "106acf230014cbb43ca34e6410371321b56ca742f9ee0442e8ec05bf02eb0384"
+      "skillPath": "skills/design/frontend-design/SKILL.md",
+      "computedHash": "a0a175fb3592fa7e7507694984e6f2a99648270339b6b26dea795c1f999d4602"
+    },
+    "frontend-ui-animator": {
+      "source": "julianromli/opencode-template",
+      "sourceType": "github",
+      "skillPath": "skill/frontend-ui-animator/SKILL.md",
+      "computedHash": "b5f6f7af9acfad4020a98b620c0a2d38fd5017cced569b143385ed6afa356759"
+    },
+    "make-interfaces-feel-better": {
+      "source": "julianromli/ai-skills",
+      "sourceType": "github",
+      "skillPath": "skills/make-interfaces-feel-better/SKILL.md",
+      "computedHash": "2c3576e63d8c39d75ed327f1dcf6aab7aec0edf293a55f6cb3f7b8571974a01c"
     },
     "motion-graphics": {
       "source": "heygen-com/hyperframes",
@@ -24,6 +36,12 @@
       "sourceType": "github",
       "skillPath": "skills/react-nextjs-development/SKILL.md",
       "computedHash": "90b1c14ad793977d1eb0451fce46ea921ff5867acfe1b5d8c396ff944dfd6fc7"
+    },
+    "shadcn-ui": {
+      "source": "google-labs-code/stitch-skills",
+      "sourceType": "github",
+      "skillPath": "plugins/stitch-build/skills/shadcn-ui/SKILL.md",
+      "computedHash": "57e2cc881eb395418d28f1529e2d453b85f1d77a8de000c8af59512fab7b318d"
     },
     "stripe-payments": {
       "source": "jezweb/claude-skills",
