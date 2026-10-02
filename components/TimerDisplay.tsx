@@ -4,26 +4,27 @@ import React, { useState } from 'react';
 import { useTimerStore } from '../store/timerStore';
 import { useSubjectStore } from '../store/subjectStore';
 import { useRankStore } from '../store/rankStore';
-import { formatTime, TimerPhase } from '../lib/timer';
+import { formatTime } from '../lib/timer';
 import { Plus, Pencil, Check, X, Target } from 'lucide-react';
 import { InspirationalQuote } from './InspirationalQuote';
 
+const FOCUS_PRESETS = [5, 10, 15, 25, 45, 60];
+
 export const TimerDisplay: React.FC = () => {
   const {
-    phase,
     mode,
-    setPhase,
     setMode,
     secondsRemaining,
     flowSecondsElapsed,
+    breakTotalSeconds,
+    breakStartTime,
     currentFocusTitle,
     setFocusTitle,
-    cycleCount,
     extendTime,
     activeSubjectId,
     focusMinutes,
-    shortBreakMinutes,
-    longBreakMinutes,
+    setFocusMinutes,
+    isRunning,
   } = useTimerStore();
 
   const { subjects } = useSubjectStore();
@@ -32,9 +33,12 @@ export const TimerDisplay: React.FC = () => {
   const [isEditingTitle, setIsEditingTitle] = useState(false);
   const [inputVal, setInputVal] = useState(currentFocusTitle);
 
+  const [isEditingCustomTime, setIsEditingCustomTime] = useState(false);
+  const [customMinutesInput, setCustomMinutesInput] = useState(String(focusMinutes));
+
   const activeSubject = subjects.find((s) => s.id === activeSubjectId);
 
-  // Readout calculation: Flow counts up, others count down
+  // Readout calculation: Flow counts up, focus counts down
   const displayTime =
     mode === 'flow' ? formatTime(flowSecondsElapsed) : formatTime(secondsRemaining);
 
@@ -46,14 +50,12 @@ export const TimerDisplay: React.FC = () => {
     setIsEditingTitle(false);
   };
 
-  // 4 Unified Tabs: Focus, Short Break, Long Break, Flow
-  type ActiveTabKey = 'focus' | 'short_break' | 'long_break' | 'flow';
-  const activeTab: ActiveTabKey = mode === 'flow' ? 'flow' : phase;
+  // 2 Streamlined Modes: Focus & Flow
+  type ActiveTabKey = 'focus' | 'flow';
+  const activeTab: ActiveTabKey = mode === 'flow' ? 'flow' : 'focus';
 
   const tabs: { id: ActiveTabKey; label: string }[] = [
     { id: 'focus', label: 'Focus' },
-    { id: 'short_break', label: 'Short Break' },
-    { id: 'long_break', label: 'Long Break' },
     { id: 'flow', label: 'Flow' },
   ];
 
@@ -63,21 +65,26 @@ export const TimerDisplay: React.FC = () => {
     if (tabId === 'flow') {
       setMode('flow');
     } else {
-      setPhase(tabId);
+      setMode('pomodoro');
     }
   };
 
-  // Session Countdown Progress (for the circular progress ring around the timer)
-  const totalPhaseSeconds =
-    phase === 'focus'
-      ? focusMinutes * 60
-      : phase === 'short_break'
-      ? shortBreakMinutes * 60
-      : longBreakMinutes * 60;
-
-  // Countdown ratio: starts at 1.0 (full circle), counts down to 0.0 as time runs out
+  // Session Progress
+  const totalPhaseSeconds = focusMinutes * 60;
   const countdownRatio = totalPhaseSeconds > 0 ? secondsRemaining / totalPhaseSeconds : 1;
   const progressRatio = mode === 'flow' ? (flowSecondsElapsed % 3600) / 3600 : countdownRatio;
+
+  // Focus, Break & Total Time calculations
+  const focusElapsed =
+    mode === 'flow'
+      ? flowSecondsElapsed
+      : Math.max(0, focusMinutes * 60 - secondsRemaining);
+
+  const currentBreakSeconds =
+    breakTotalSeconds +
+    (breakStartTime ? Math.max(0, Math.floor((Date.now() - breakStartTime) / 1000)) : 0);
+
+  const totalSessionSeconds = focusElapsed + currentBreakSeconds;
 
   // Daily Focus Ratio for the goal indicator below
   const dailyProgressRatio = Math.min(1, Math.max(0, todayMinutesStudied / (dailyGoalMinutes || 60)));
@@ -86,13 +93,15 @@ export const TimerDisplay: React.FC = () => {
   const circumference = 2 * Math.PI * ringRadius;
   const strokeDashoffset = circumference * (1 - Math.min(1, Math.max(0, progressRatio)));
 
+  const isPresetSelected = FOCUS_PRESETS.includes(focusMinutes);
+
   return (
     <div className="relative flex flex-col items-center justify-center text-center select-none w-full max-w-xl mx-auto">
       {/* Inspirational Quote directly in upper center hero area */}
       <InspirationalQuote className="mb-3.5 z-10" />
 
       {/* 1. Subject Tag & Interactive Editable Focus Title */}
-      <div className="flex flex-col items-center gap-2 mb-4 max-w-lg z-10">
+      <div className="flex flex-col items-center gap-2 mb-3.5 max-w-lg z-10">
         {activeSubject && (
           <div
             className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium border backdrop-blur-md shadow-sm transition-[background-color,border-color] duration-200"
@@ -163,18 +172,18 @@ export const TimerDisplay: React.FC = () => {
         )}
       </div>
 
-      {/* 2. Unified Mode Tabs (Focus | Short Break | Long Break | Flow) — Matching max-w-sm width */}
+      {/* 2. Streamlined Mode Tabs (Focus | Flow) */}
       <div
         role="tablist"
-        aria-label="Timer Phase & Mode"
-        className="relative w-full max-w-sm flex items-center p-1 rounded-full bg-black/45 backdrop-blur-2xl border border-white/10 shadow-xl mb-3 z-10 mx-auto"
+        aria-label="Timer Mode"
+        className="relative w-full max-w-[240px] flex items-center p-1 rounded-full bg-black/45 backdrop-blur-2xl border border-white/10 shadow-xl mb-3 z-10 mx-auto"
       >
         {/* Animated Sliding Background Pill */}
         <div
           className="absolute top-1 bottom-1 rounded-full bg-white/[0.14] border border-white/20 shadow-md backdrop-blur-md transition-all duration-250 ease-spring pointer-events-none"
           style={{
-            width: 'calc(25% - 2px)',
-            left: `calc(${activeTabIndex * 25}% + 1px)`,
+            width: 'calc(50% - 2px)',
+            left: `calc(${activeTabIndex * 50}% + 1px)`,
           }}
         />
 
@@ -186,9 +195,9 @@ export const TimerDisplay: React.FC = () => {
               role="tab"
               aria-selected={isActive}
               onClick={() => handleTabSelect(tab.id)}
-              className={`relative z-10 flex-1 py-1.5 text-xs sm:text-sm font-medium rounded-full text-center transition-colors duration-fast active:scale-95 leading-none ${
+              className={`relative z-10 flex-1 py-1.5 text-xs sm:text-sm font-medium rounded-full text-center transition-colors duration-fast active:scale-95 leading-none cursor-pointer ${
                 isActive
-                  ? 'text-white drop-shadow-sm font-medium'
+                  ? 'text-white drop-shadow-sm font-semibold'
                   : 'text-white/50 hover:text-white/85'
               }`}
             >
@@ -198,33 +207,94 @@ export const TimerDisplay: React.FC = () => {
         })}
       </div>
 
-      {/* 3. Session Progress Dots (Pomodoro cycle) */}
-      {mode === 'pomodoro' && (
-        <div className="flex items-center justify-center gap-3 mb-2 z-10 animate-fade-in h-5" aria-label={`Cycle stage ${cycleCount + 1} of 4`}>
-          <span className="text-xs text-white/50 font-light tabular-nums leading-none">
-            Round {Math.min(4, cycleCount + 1)} of 4
-          </span>
-          <div className="flex items-center gap-1.5">
-            {[0, 1, 2, 3].map((idx) => {
-              const isFilled = idx < cycleCount;
-              return (
-                <div
-                  key={idx}
-                  className={`h-2 rounded-full transition-all duration-300 ease-spring ${
-                    isFilled
-                      ? 'w-6 bg-primary shadow-[0_0_10px_var(--ring)] border border-primary/50'
-                      : 'w-2 bg-white/25 border border-white/10'
-                  }`}
-                  title={`Round ${idx + 1} of 4 ${isFilled ? '(completed)' : '(upcoming)'}`}
-                />
-              );
-            })}
-          </div>
+      {/* 3. Preset Interval Buttons + Custom Time (Focus Mode only) */}
+      {activeTab === 'focus' && (
+        <div className="flex flex-wrap items-center justify-center gap-1.5 mb-2.5 z-10 animate-fade-in max-w-sm mx-auto">
+          {FOCUS_PRESETS.map((mins) => {
+            const isCurrent = focusMinutes === mins;
+            return (
+              <button
+                key={mins}
+                onClick={() => {
+                  setFocusMinutes(mins);
+                  setIsEditingCustomTime(false);
+                }}
+                className={`px-2.5 py-1 rounded-full text-xs font-medium transition-[transform,background-color,border-color,color] duration-fast ease-spring active:scale-95 cursor-pointer leading-none ${
+                  isCurrent
+                    ? 'bg-primary text-primary-foreground font-semibold shadow-md border border-primary/50'
+                    : 'bg-white/[0.05] hover:bg-white/[0.12] text-white/70 hover:text-white border border-white/10'
+                }`}
+                title={`Instant one-click: Set ${mins} minutes`}
+              >
+                {mins}m
+              </button>
+            );
+          })}
+
+          {/* Custom Time Input & Button */}
+          {isEditingCustomTime ? (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                const val = parseInt(customMinutesInput, 10);
+                if (!isNaN(val) && val > 0 && val <= 720) {
+                  setFocusMinutes(val);
+                }
+                setIsEditingCustomTime(false);
+              }}
+              className="inline-flex items-center gap-1 bg-black/60 border border-primary/50 backdrop-blur-xl rounded-full px-2 py-0.5 shadow-lg"
+            >
+              <input
+                type="number"
+                min="1"
+                max="720"
+                value={customMinutesInput}
+                onChange={(e) => setCustomMinutesInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Escape') setIsEditingCustomTime(false);
+                }}
+                autoFocus
+                placeholder="min"
+                className="w-10 bg-transparent text-white text-center text-xs font-medium outline-none"
+              />
+              <button
+                type="submit"
+                className="p-0.5 rounded-full bg-primary text-primary-foreground hover:opacity-90 transition"
+                title="Apply custom minutes"
+              >
+                <Check size={12} />
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsEditingCustomTime(false)}
+                className="p-0.5 rounded-full hover:bg-white/10 text-white/60 transition"
+                title="Cancel"
+              >
+                <X size={12} />
+              </button>
+            </form>
+          ) : (
+            <button
+              onClick={() => {
+                setCustomMinutesInput(String(focusMinutes));
+                setIsEditingCustomTime(true);
+              }}
+              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium transition-[transform,background-color,border-color,color] duration-fast ease-spring active:scale-95 cursor-pointer leading-none ${
+                !isPresetSelected
+                  ? 'bg-primary text-primary-foreground font-semibold shadow-md border border-primary/50'
+                  : 'bg-white/[0.05] hover:bg-white/[0.12] text-white/70 hover:text-white border border-white/10'
+              }`}
+              title="Set custom duration"
+            >
+              <span>{!isPresetSelected ? `${focusMinutes}m` : 'Custom'}</span>
+              <Pencil size={10} className="opacity-70" />
+            </button>
+          )}
         </div>
       )}
 
       {/* 4. Timer / Duration Readout cleanly encased inside circular frame */}
-      <div className="relative w-[280px] h-[280px] sm:w-[320px] sm:h-[320px] md:w-[350px] md:h-[350px] rounded-full flex flex-col items-center justify-center bg-black/40 backdrop-blur-2xl border border-white/10 shadow-[0_16px_50px_rgba(0,0,0,0.6)] my-4 select-none">
+      <div className="relative w-[280px] h-[280px] sm:w-[320px] sm:h-[320px] md:w-[350px] md:h-[350px] rounded-full flex flex-col items-center justify-center bg-black/40 backdrop-blur-2xl border border-white/10 shadow-[0_16px_50px_rgba(0,0,0,0.6)] my-3 select-none">
         {/* SVG Progress Ring */}
         <svg className="absolute inset-0 w-full h-full -rotate-90 pointer-events-none p-2" viewBox="0 0 350 350">
           {/* Background Track */}
@@ -253,15 +323,17 @@ export const TimerDisplay: React.FC = () => {
 
         {/* Content strictly framed within the circle */}
         <div className="relative z-10 flex flex-col items-center justify-center text-center px-4">
-          {/* Phase / Mode Tag */}
-          <span className="text-[10px] sm:text-xs font-semibold tracking-widest uppercase text-white/50 mb-1 leading-none">
-            {mode === 'flow'
+          {/* Status Label: Highlights Break timer when paused */}
+          <span
+            className={`text-[10px] sm:text-xs font-semibold tracking-widest uppercase mb-1 leading-none transition-colors ${
+              !isRunning && breakStartTime ? 'text-amber-300 animate-pulse' : 'text-white/50'
+            }`}
+          >
+            {!isRunning && breakStartTime
+              ? `Break • ${formatTime(currentBreakSeconds)}`
+              : mode === 'flow'
               ? 'Flow Mode'
-              : activeTab === 'focus'
-              ? 'Focus Session'
-              : activeTab === 'short_break'
-              ? 'Short Break'
-              : 'Long Break'}
+              : 'Focus Session'}
           </span>
 
           {/* Clean Satoshi Typography Timer Readout (Strictly contained inside circle) */}
@@ -288,8 +360,38 @@ export const TimerDisplay: React.FC = () => {
         </div>
       </div>
 
-      {/* Daily Study Goal Indicator below circle */}
-      <div className="z-10 mt-1 mb-5 flex items-center justify-center gap-2 text-xs font-light text-white/50 tabular-nums leading-none">
+      {/* 5. Live Session Stats: Focus Time, Break Time (on pause), and Total Time */}
+      <div className="z-10 mt-2 mb-2 flex items-center justify-center gap-3 px-4 py-1.5 rounded-full bg-black/40 backdrop-blur-xl border border-white/10 text-xs shadow-md">
+        <div className="flex items-center gap-1.5">
+          <span className="text-white/50 text-[11px] font-light uppercase tracking-wider">Focus</span>
+          <span className="font-semibold text-white tabular-nums">{formatTime(focusElapsed)}</span>
+        </div>
+        <span className="text-white/20">•</span>
+        <div className="flex items-center gap-1.5">
+          <span
+            className={`text-[11px] font-light uppercase tracking-wider ${
+              !isRunning && breakStartTime ? 'text-amber-300 animate-pulse font-medium' : 'text-white/50'
+            }`}
+          >
+            Break
+          </span>
+          <span
+            className={`font-semibold tabular-nums ${
+              !isRunning && breakStartTime ? 'text-amber-200' : 'text-white'
+            }`}
+          >
+            {formatTime(currentBreakSeconds)}
+          </span>
+        </div>
+        <span className="text-white/20">•</span>
+        <div className="flex items-center gap-1.5">
+          <span className="text-white/50 text-[11px] font-light uppercase tracking-wider">Total</span>
+          <span className="font-semibold text-primary tabular-nums">{formatTime(totalSessionSeconds)}</span>
+        </div>
+      </div>
+
+      {/* Daily Study Goal Indicator below stats */}
+      <div className="z-10 mt-1 mb-4 flex items-center justify-center gap-2 text-xs font-light text-white/50 tabular-nums leading-none">
         <span>Daily Goal:</span>
         <span className="font-medium text-white/80">{todayMinutesStudied} / {dailyGoalMinutes}m</span>
         <span className="text-[10px] text-white/40">({Math.round(dailyProgressRatio * 100)}%)</span>

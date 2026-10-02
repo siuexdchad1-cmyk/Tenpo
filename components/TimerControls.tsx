@@ -136,14 +136,6 @@ export const TimerControls: React.FC = () => {
     if (mode === 'flow') {
       return flowSecondsElapsed > 0 ? 'RESUME FLOW' : 'START FLOW';
     }
-    if (phase === 'short_break') {
-      const isPaused = secondsRemaining < shortBreakMinutes * 60;
-      return isPaused ? 'RESUME BREAK' : 'START BREAK';
-    }
-    if (phase === 'long_break') {
-      const isPaused = secondsRemaining < longBreakMinutes * 60;
-      return isPaused ? 'RESUME BREAK' : 'START BREAK';
-    }
     const isPaused = secondsRemaining < focusMinutes * 60;
     return isPaused ? 'RESUME FOCUS' : 'START FOCUS';
   };

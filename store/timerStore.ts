@@ -39,6 +39,10 @@ interface TimerStoreState {
   activeSubjectId: string | null;
   activeTaskId: string | null;
 
+  // Break Tracking (auto-counted whenever paused)
+  breakTotalSeconds: number;
+  breakStartTime: number | null;
+
   // History Logs
   sessions: SessionLog[];
 
@@ -48,6 +52,7 @@ interface TimerStoreState {
   // Actions
   setMode: (mode: TimerMode) => void;
   setPhase: (phase: TimerPhase) => void;
+  setFocusMinutes: (minutes: number) => void;
   applyPreset: (presetId: string) => void;
   setFocusTitle: (title: string) => void;
   setActiveSubjectId: (id: string | null) => void;
@@ -78,6 +83,8 @@ export const useTimerStore = create<TimerStoreState>()(
       isRunning: false,
       secondsRemaining: 50 * 60,
       flowSecondsElapsed: 0,
+      breakTotalSeconds: 0,
+      breakStartTime: null,
       targetEndTime: null,
       sessionStartTime: null,
       currentFocusTitle: 'Deep Study Session',
@@ -87,23 +94,22 @@ export const useTimerStore = create<TimerStoreState>()(
       completedSessionSignal: 0,
 
       setMode: (mode) => {
-        const { focusMinutes, shortBreakMinutes, longBreakMinutes } = get();
-        let seconds = focusMinutes * 60;
-        const nextPhase = mode === 'flow' ? 'focus' : get().phase;
-        if (nextPhase === 'short_break') seconds = shortBreakMinutes * 60;
-        if (nextPhase === 'long_break') seconds = longBreakMinutes * 60;
+        const { focusMinutes } = get();
+        const seconds = focusMinutes * 60;
 
         set({
           mode,
-          phase: nextPhase,
+          phase: 'focus',
           isRunning: false,
           targetEndTime: null,
           sessionStartTime: null,
           secondsRemaining: mode === 'flow' ? 0 : seconds,
           flowSecondsElapsed: 0,
+          breakTotalSeconds: 0,
+          breakStartTime: null,
         });
 
-        updateDocumentTitle(mode === 'flow' ? '00:00' : formatTime(seconds), nextPhase, false);
+        updateDocumentTitle(mode === 'flow' ? '00:00' : formatTime(seconds), 'focus', false);
       },
 
       setPhase: (phase) => {
@@ -123,6 +129,27 @@ export const useTimerStore = create<TimerStoreState>()(
         });
 
         updateDocumentTitle(formatTime(seconds), phase, false);
+      },
+
+      setFocusMinutes: (minutes: number) => {
+        const safeMin = Math.max(1, Math.min(720, Math.round(minutes)));
+        const { isRunning, mode } = get();
+        const seconds = safeMin * 60;
+
+        if (isRunning && mode !== 'flow') {
+          set({
+            focusMinutes: safeMin,
+            secondsRemaining: seconds,
+            targetEndTime: Date.now() + seconds * 1000,
+          });
+        } else {
+          set({
+            focusMinutes: safeMin,
+            secondsRemaining: seconds,
+          });
+        }
+
+        updateDocumentTitle(formatTime(seconds), 'focus', isRunning);
       },
 
       applyPreset: (presetId) => {
@@ -152,21 +179,37 @@ export const useTimerStore = create<TimerStoreState>()(
       setActiveTaskId: (activeTaskId) => set({ activeTaskId }),
 
       startTimer: () => {
-        const { isRunning, secondsRemaining, mode, flowSecondsElapsed } = get();
+        const {
+          isRunning,
+          secondsRemaining,
+          mode,
+          flowSecondsElapsed,
+          breakStartTime,
+          breakTotalSeconds,
+        } = get();
         if (isRunning) return;
 
         // Unlock audio context on user gesture
         audioManager.initOnGesture();
 
         const now = Date.now();
+        let updatedBreakTotal = breakTotalSeconds;
+        if (breakStartTime) {
+          updatedBreakTotal += Math.max(0, Math.floor((now - breakStartTime) / 1000));
+        }
+
         if (mode === 'flow') {
           set({
             isRunning: true,
+            breakStartTime: null,
+            breakTotalSeconds: updatedBreakTotal,
             sessionStartTime: now - flowSecondsElapsed * 1000,
           });
         } else {
           set({
             isRunning: true,
+            breakStartTime: null,
+            breakTotalSeconds: updatedBreakTotal,
             sessionStartTime: get().sessionStartTime || now,
             targetEndTime: now + secondsRemaining * 1000,
           });
@@ -183,10 +226,12 @@ export const useTimerStore = create<TimerStoreState>()(
           secondsRemaining = Math.max(0, diff);
         }
 
+        const now = Date.now();
         set({
           isRunning: false,
           targetEndTime: null,
           secondsRemaining,
+          breakStartTime: now,
         });
 
         const formatted = formatTime(secondsRemaining);
@@ -235,11 +280,8 @@ export const useTimerStore = create<TimerStoreState>()(
       },
 
       resetTimer: () => {
-        const { phase, focusMinutes, shortBreakMinutes, longBreakMinutes, mode } = get();
-        let seconds = focusMinutes * 60;
-        if (phase === 'short_break') seconds = shortBreakMinutes * 60;
-        if (phase === 'long_break') seconds = longBreakMinutes * 60;
-        if (mode === 'flow') seconds = 0;
+        const { focusMinutes, mode } = get();
+        const seconds = mode === 'flow' ? 0 : focusMinutes * 60;
 
         set({
           isRunning: false,
@@ -247,9 +289,11 @@ export const useTimerStore = create<TimerStoreState>()(
           sessionStartTime: null,
           secondsRemaining: seconds,
           flowSecondsElapsed: 0,
+          breakTotalSeconds: 0,
+          breakStartTime: null,
         });
 
-        updateDocumentTitle(formatTime(seconds), phase, false);
+        updateDocumentTitle(formatTime(seconds), 'focus', false);
       },
 
       extendTime: (extraSeconds = 300) => {
@@ -271,10 +315,16 @@ export const useTimerStore = create<TimerStoreState>()(
       },
 
       tick: () => {
-        const { isRunning, mode, targetEndTime, sessionStartTime, phase } = get();
-        if (!isRunning) return;
-
+        const { isRunning, mode, targetEndTime, sessionStartTime, phase, breakStartTime } = get();
         const now = Date.now();
+
+        if (!isRunning) {
+          // If paused on break, ping state to ensure subscribers get live time updates
+          if (breakStartTime) {
+            set((state) => ({ ...state }));
+          }
+          return;
+        }
 
         if (mode === 'flow') {
           if (sessionStartTime) {
