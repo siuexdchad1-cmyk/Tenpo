@@ -236,40 +236,40 @@ export default function Home() {
   return (
     <ZenOverlay>
       {(isZenFaded) => (
-        <main className="relative flex flex-col items-center justify-between min-h-screen w-full px-6 py-6 overflow-hidden">
+        <main className="relative flex flex-col items-center justify-between min-h-[100dvh] w-full px-3 sm:px-6 pt-3 sm:pt-6 pb-20 md:pb-6 overflow-x-hidden overflow-y-auto">
           {/* Fullscreen Video / Image / Gradient Background */}
           <BackgroundLayer />
 
           {/* Top Brand, Greeting/Quote & Quick Scenery Bar (Zen Fades during study) */}
           <header
-            className={`w-full max-w-6xl flex items-center justify-between gap-4 transition-opacity z-20 ${
+            className={`w-full max-w-6xl flex items-center justify-between gap-2 sm:gap-4 transition-opacity z-20 ${
               isZenFaded
                 ? 'opacity-0 pointer-events-none duration-500 ease-in-out'
                 : 'opacity-100 duration-150 ease-out'
             }`}
           >
             {/* Left: Brand */}
-            <div className="flex items-center translate-y-1">
-              <span className="text-2xl md:text-3xl font-semibold italic tracking-tight leading-none text-foreground drop-shadow-md select-none">
+            <div className="flex items-center translate-y-0.5">
+              <span className="text-xl sm:text-2xl md:text-3xl font-semibold italic tracking-tight leading-none text-foreground drop-shadow-md select-none">
                 Tenpo
               </span>
             </div>
 
-            {/* Right: Greeting & Controls Pill */}
-            <div className="flex items-center gap-3">
+            {/* Right: Greeting, Scenery, Dimmer & Mobile Auth Pill */}
+            <div className="flex items-center gap-2 sm:gap-3">
               {/* Header Greeting */}
               <div className="hidden md:inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/[0.04] border border-white/10 text-xs text-foreground/75 font-light leading-none select-none">
                 <span className="font-medium text-foreground/90">{greeting}</span>
               </div>
 
-              {/* Quick Background Scenery & Dark Overlay Controls */}
-              <div className="inline-flex items-center gap-1.5 p-1 rounded-full bg-black/45 backdrop-blur-2xl border border-white/10 shadow-lg">
+              {/* Quick Background Scenery, Dark Overlay & Mobile Sync Controls */}
+              <div className="inline-flex items-center gap-1 sm:gap-1.5 p-1 rounded-full bg-black/45 backdrop-blur-2xl border border-white/10 shadow-lg">
                 <button
                   onClick={cycleBackground}
-                  className="h-8 px-3 rounded-full inline-flex items-center gap-1.5 bg-white/[0.04] hover:bg-white/[0.1] active:scale-95 text-foreground/80 hover:text-foreground border border-white/10 transition-[transform,background-color,color] duration-fast ease-spring text-xs font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="h-8 px-2.5 sm:px-3 rounded-full inline-flex items-center gap-1.5 bg-white/[0.04] hover:bg-white/[0.1] active:scale-95 text-foreground/80 hover:text-foreground border border-white/10 transition-[transform,background-color,color] duration-fast ease-spring text-xs font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   title={`Current Scene: ${presetName}. Click to cycle background scenery.`}
                 >
-                  <ImageIcon size={14} className="text-primary" />
+                  <ImageIcon size={14} className="text-primary shrink-0" />
                   <span className="max-w-[100px] truncate hidden sm:inline">{presetName}</span>
                 </button>
 
@@ -280,6 +280,22 @@ export default function Home() {
                   aria-label="Adjust dark overlay opacity"
                 >
                   <Moon size={14} className={overlayOpacity >= 0.7 ? 'text-primary' : 'text-foreground/70'} />
+                </button>
+
+                {/* Account / Cloud Sync Trigger (Quick access in mobile header) */}
+                <button
+                  onClick={() => setAuthModalOpen(true)}
+                  className={`md:hidden h-8 w-8 rounded-full inline-flex items-center justify-center active:scale-95 border transition-[transform,background-color,color] duration-fast ease-spring outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                    useAuthStore.getState().user
+                      ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
+                      : 'bg-white/[0.04] hover:bg-white/[0.1] text-foreground/80 border-white/10'
+                  }`}
+                  title={useAuthStore.getState().user ? `Signed in as ${useAuthStore.getState().user?.email}` : 'Sign in to sync'}
+                  aria-label="Account and Cloud Sync"
+                >
+                  <span className="relative flex items-center justify-center">
+                    <span className="w-2 h-2 rounded-full" style={{ backgroundColor: useAuthStore.getState().user ? '#10b981' : 'rgba(255,255,255,0.4)' }} />
+                  </span>
                 </button>
               </div>
             </div>

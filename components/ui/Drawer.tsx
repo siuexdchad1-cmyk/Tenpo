@@ -90,21 +90,21 @@ export const Drawer: React.FC<DrawerProps> = ({
       <aside
         ref={drawerRef}
         tabIndex={-1}
-        className={`fixed ${sideStyles[side]} w-full ${width} bg-[#0c1017]/95 backdrop-blur-2xl p-6 shadow-2xl shadow-black/80 flex flex-col z-10 text-foreground outline-none`}
+        className={`fixed ${sideStyles[side]} w-full max-w-full sm:${width} bg-[#0c1017]/96 backdrop-blur-2xl p-4 sm:p-6 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl shadow-black/80 flex flex-col z-10 text-foreground outline-none`}
       >
-        <div className="flex items-center justify-between pb-4 mb-4 border-b border-white/[0.08]">
-          <div id="drawer-title" className="font-bold text-lg text-foreground/95 tracking-wide leading-none">
+        <div className="flex items-center justify-between pb-3 sm:pb-4 mb-3 sm:mb-4 border-b border-white/[0.08]">
+          <div id="drawer-title" className="font-bold text-base sm:text-lg text-foreground/95 tracking-wide leading-none truncate pr-2">
             {title}
           </div>
           <button
             onClick={onClose}
-            className="h-9 w-9 inline-flex items-center justify-center rounded-full text-foreground/60 hover:text-foreground hover:bg-white/[0.08] active:scale-95 transition-[transform,background-color,color] duration-fast ease-spring outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="h-10 w-10 min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-full text-foreground/60 hover:text-foreground hover:bg-white/[0.08] active:scale-95 transition-[transform,background-color,color] duration-fast ease-spring outline-none focus-visible:ring-2 focus-visible:ring-ring shrink-0"
             aria-label="Close drawer"
           >
             <X size={18} />
           </button>
         </div>
-        <div className="flex-1 overflow-y-auto pr-1">{children}</div>
+        <div className="flex-1 overflow-y-auto overscroll-contain pr-1">{children}</div>
       </aside>
     </div>
   );

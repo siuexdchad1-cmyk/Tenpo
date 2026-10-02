@@ -50,13 +50,13 @@ export const TimerDisplay: React.FC = () => {
     setIsEditingTitle(false);
   };
 
-  // 2 Streamlined Modes: Focus & Flow
+  // 2 Modes: Focus Mode & Flow Mode
   type ActiveTabKey = 'focus' | 'flow';
   const activeTab: ActiveTabKey = mode === 'flow' ? 'flow' : 'focus';
 
   const tabs: { id: ActiveTabKey; label: string }[] = [
-    { id: 'focus', label: 'Focus' },
-    { id: 'flow', label: 'Flow' },
+    { id: 'focus', label: 'Focus Mode' },
+    { id: 'flow', label: 'Flow Mode' },
   ];
 
   const activeTabIndex = tabs.findIndex((t) => t.id === activeTab);
@@ -172,11 +172,11 @@ export const TimerDisplay: React.FC = () => {
         )}
       </div>
 
-      {/* 2. Streamlined Mode Tabs (Focus | Flow) */}
+      {/* 2. Streamlined Mode Tabs: Focus Mode & Flow Mode */}
       <div
         role="tablist"
         aria-label="Timer Mode"
-        className="relative w-full max-w-[240px] flex items-center p-1 rounded-full bg-black/45 backdrop-blur-2xl border border-white/10 shadow-xl mb-3 z-10 mx-auto"
+        className="relative w-full max-w-[280px] flex items-center p-1 rounded-full bg-black/45 backdrop-blur-2xl border border-white/10 shadow-xl mb-3 z-10 mx-auto"
       >
         {/* Animated Sliding Background Pill */}
         <div
@@ -294,7 +294,7 @@ export const TimerDisplay: React.FC = () => {
       )}
 
       {/* 4. Timer / Duration Readout cleanly encased inside circular frame */}
-      <div className="relative w-[280px] h-[280px] sm:w-[320px] sm:h-[320px] md:w-[350px] md:h-[350px] rounded-full flex flex-col items-center justify-center bg-black/40 backdrop-blur-2xl border border-white/10 shadow-[0_16px_50px_rgba(0,0,0,0.6)] my-3 select-none">
+      <div className="relative w-[260px] h-[260px] xs:w-[280px] xs:h-[280px] sm:w-[320px] sm:h-[320px] md:w-[350px] md:h-[350px] rounded-full flex flex-col items-center justify-center bg-black/40 backdrop-blur-2xl border border-white/10 shadow-[0_16px_50px_rgba(0,0,0,0.6)] my-2.5 sm:my-3 select-none">
         {/* SVG Progress Ring */}
         <svg className="absolute inset-0 w-full h-full -rotate-90 pointer-events-none p-2" viewBox="0 0 350 350">
           {/* Background Track */}
@@ -336,8 +336,14 @@ export const TimerDisplay: React.FC = () => {
               : 'Focus Session'}
           </span>
 
-          {/* Clean Satoshi Typography Timer Readout (Strictly contained inside circle) */}
-          <h1 className="text-5xl sm:text-6xl md:text-7xl font-black tracking-tight text-white drop-shadow-[0_8px_24px_rgba(0,0,0,0.9)] tabular-nums selection:bg-primary/30 flex items-center justify-center font-sans leading-none my-1">
+          {/* Clean Satoshi Typography Timer Readout (Strictly contained inside circle, adapts for HH:MM:SS) */}
+          <h1
+            className={`font-black tracking-tight text-white drop-shadow-[0_8px_24px_rgba(0,0,0,0.9)] tabular-nums selection:bg-primary/30 flex items-center justify-center font-sans leading-none my-1 ${
+              displayTime.length > 5
+                ? 'text-3xl xs:text-4xl sm:text-5xl md:text-6xl'
+                : 'text-5xl xs:text-6xl sm:text-6xl md:text-7xl'
+            }`}
+          >
             {displayTime}
           </h1>
 
@@ -345,7 +351,7 @@ export const TimerDisplay: React.FC = () => {
           {mode !== 'flow' ? (
             <button
               onClick={() => extendTime(300)}
-              className="mt-2.5 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/[0.08] hover:bg-white/[0.16] active:scale-95 text-white/75 hover:text-white border border-white/10 backdrop-blur-md shadow-sm transition-[transform,background-color,color] duration-fast ease-spring text-[11px] font-medium leading-none cursor-pointer"
+              className="mt-2 sm:mt-2.5 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/[0.08] hover:bg-white/[0.16] active:scale-95 text-white/75 hover:text-white border border-white/10 backdrop-blur-md shadow-sm transition-[transform,background-color,color] duration-fast ease-spring text-[11px] font-medium leading-none cursor-pointer"
               title="Extend current countdown by 5 minutes"
               aria-label="Extend 5 minutes"
             >
@@ -353,7 +359,7 @@ export const TimerDisplay: React.FC = () => {
               <span>+5 min</span>
             </button>
           ) : (
-            <span className="mt-2.5 text-[11px] text-white/40 font-light leading-none">
+            <span className="mt-2 sm:mt-2.5 text-[11px] text-white/40 font-light leading-none">
               Infinite Flow
             </span>
           )}
@@ -361,7 +367,7 @@ export const TimerDisplay: React.FC = () => {
       </div>
 
       {/* 5. Live Session Stats: Focus Time, Break Time (on pause), and Total Time */}
-      <div className="z-10 mt-2 mb-2 flex items-center justify-center gap-3 px-4 py-1.5 rounded-full bg-black/40 backdrop-blur-xl border border-white/10 text-xs shadow-md">
+      <div className="z-10 mt-1 sm:mt-2 mb-2 flex items-center justify-center gap-2 sm:gap-3 px-3 sm:px-4 py-1.5 rounded-full bg-black/40 backdrop-blur-xl border border-white/10 text-[11px] sm:text-xs shadow-md max-w-[92vw] overflow-hidden">
         <div className="flex items-center gap-1.5">
           <span className="text-white/50 text-[11px] font-light uppercase tracking-wider">Focus</span>
           <span className="font-semibold text-white tabular-nums">{formatTime(focusElapsed)}</span>

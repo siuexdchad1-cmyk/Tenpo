@@ -141,7 +141,7 @@ export const TimerControls: React.FC = () => {
   };
 
   return (
-    <div className="w-full max-w-sm flex items-center justify-between gap-3 mx-auto">
+    <div className="w-full max-w-xs sm:max-w-sm flex items-center justify-between gap-2 sm:gap-3 mx-auto">
       {/* Reset Button */}
       <button
         onClick={resetTimer}
@@ -155,7 +155,7 @@ export const TimerControls: React.FC = () => {
       {/* Main Play / Pause Hero Button (Owns the radiant gold accent) */}
       <button
         onClick={toggleTimer}
-        className={`h-12 flex-1 rounded-full font-bold text-xs sm:text-sm tracking-wider inline-flex items-center justify-center gap-2.5 transition-[transform,background-color,border-color,box-shadow,color] duration-fast ease-spring active:scale-95 shadow-2xl border outline-none focus-visible:ring-2 focus-visible:ring-ring leading-none ${
+        className={`h-12 flex-1 rounded-full font-bold text-xs sm:text-sm tracking-wider inline-flex items-center justify-center gap-2 sm:gap-2.5 transition-[transform,background-color,border-color,box-shadow,color] duration-fast ease-spring active:scale-95 shadow-2xl border outline-none focus-visible:ring-2 focus-visible:ring-ring leading-none ${
           isRunning
             ? 'bg-amber-500/20 hover:bg-amber-500/25 text-amber-200 border-amber-400/40 shadow-amber-500/20'
             : 'bg-primary hover:bg-primary-hover text-primary-foreground border-primary/50 shadow-[0_0_35px_var(--primary-muted)]'
@@ -167,7 +167,7 @@ export const TimerControls: React.FC = () => {
           <>
             <Pause size={18} className="fill-current" />
             <span className="tracking-wider">PAUSE</span>
-            <kbd className="inline-flex items-center justify-center text-[10px] uppercase font-mono font-medium px-2 py-0.5 rounded-md bg-black/30 text-amber-200/90 border border-white/20 shadow-sm leading-none">
+            <kbd className="hidden sm:inline-flex items-center justify-center text-[10px] uppercase font-mono font-medium px-2 py-0.5 rounded-md bg-black/30 text-amber-200/90 border border-white/20 shadow-sm leading-none">
               Space
             </kbd>
           </>
@@ -175,7 +175,7 @@ export const TimerControls: React.FC = () => {
           <>
             <Play size={18} className="fill-current ml-0.5" />
             <span className="tracking-wider">{getButtonLabel()}</span>
-            <kbd className="inline-flex items-center justify-center text-[10px] uppercase font-mono font-medium px-2 py-0.5 rounded-md bg-black/20 text-primary-foreground/90 border border-black/20 shadow-sm leading-none">
+            <kbd className="hidden sm:inline-flex items-center justify-center text-[10px] uppercase font-mono font-medium px-2 py-0.5 rounded-md bg-black/20 text-primary-foreground/90 border border-black/20 shadow-sm leading-none">
               Space
             </kbd>
           </>

@@ -141,11 +141,11 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
           </div>
         </div>
 
-        {/* 2. Timer Presets */}
+        {/* 2. Focus Mode Presets */}
         <div className="flex flex-col gap-2.5">
           <div className="flex items-center gap-2 text-xs font-bold text-foreground/80">
             <Clock size={15} className="text-primary" />
-            <span>Pacing & Timer Presets</span>
+            <span>Focus Mode Presets</span>
           </div>
           <div className="grid grid-cols-2 gap-2">
             {Object.values(TIMER_PRESETS).map((p) => {
@@ -162,7 +162,7 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
                 >
                   <span className="text-xs font-medium">{p.name}</span>
                   <span className="text-[10px] text-foreground/40 mt-1 font-light tabular-nums">
-                    {p.focusMin}m focus • {p.shortBreakMin}m break
+                    {p.focusMin}m focus session
                   </span>
                 </button>
               );

@@ -18,6 +18,12 @@ export const metadata: Metadata = {
   authors: [{ name: 'Tenpo Team' }],
   icons: {
     icon: '/favicon.ico',
+    apple: '/favicon.ico',
+  },
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: 'black-translucent',
+    title: 'Tenpo',
   },
 };
 
@@ -25,6 +31,8 @@ export const viewport: Viewport = {
   themeColor: '#090a0f',
   width: 'device-width',
   initialScale: 1,
+  maximumScale: 5,
+  viewportFit: 'cover',
 };
 
 export default function RootLayout({
