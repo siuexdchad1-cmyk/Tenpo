@@ -262,13 +262,10 @@ export default function Home() {
                 : 'opacity-100 duration-150 ease-out'
             }`}
           >
-            {/* Left: Brand + Sanctuary Badge (Exact horizontal baseline alignment) */}
-            <div className="flex items-center gap-3">
-              <span className="text-xl font-black tracking-widest leading-none text-foreground drop-shadow-md select-none">
+            {/* Left: Brand */}
+            <div className="flex items-center">
+              <span className="text-2xl md:text-3xl font-black tracking-widest leading-none text-foreground drop-shadow-md select-none">
                 TENPO
-              </span>
-              <span className="inline-flex items-center px-3 py-1.5 rounded-full bg-white/[0.06] text-foreground/75 text-[11px] font-medium tracking-wider uppercase border border-white/10 leading-none shadow-sm backdrop-blur-md">
-                Focus Sanctuary
               </span>
             </div>
 
