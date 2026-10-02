@@ -128,7 +128,7 @@ export const TodoDrawer: React.FC<TodoDrawerProps> = ({
     <Drawer isOpen={isOpen} onClose={onClose} title="Study Workspace & Tasks" side="left" width="max-w-lg">
       <div className="flex flex-col gap-5">
         {/* Sub-navigation tabs */}
-        <div className="flex items-center justify-between border-b border-white/[0.08] pb-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.08] pb-3">
           <div className="flex items-center gap-2">
             <button
               onClick={() => setActiveTab('tasks')}

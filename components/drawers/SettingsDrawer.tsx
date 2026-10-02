@@ -318,7 +318,7 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
               >
                 <button
                   onClick={() => setChimeSound(chime.id)}
-                  className="flex-1 text-left py-0.5 font-medium active:scale-[0.98] transition-transform duration-150 ease-spring"
+                  className="flex-1 text-left py-0.5 font-medium active:scale-[0.98] transition-transform duration-150 ease-spring truncate pr-1"
                 >
                   {chime.label}
                 </button>
