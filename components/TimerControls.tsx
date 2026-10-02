@@ -175,13 +175,17 @@ export const TimerControls: React.FC = () => {
           <>
             <Pause size={18} className="fill-current" />
             <span className="tracking-wider">PAUSE</span>
-            <kbd className="text-[10px] uppercase font-mono font-light px-1.5 py-0.5 rounded bg-black/30 text-amber-200/80 border border-white/10 leading-none">Space</kbd>
+            <kbd className="inline-flex items-center justify-center text-[10px] uppercase font-mono font-medium px-2 py-0.5 rounded-md bg-black/30 text-amber-200/90 border border-white/20 shadow-sm leading-none">
+              Space
+            </kbd>
           </>
         ) : (
           <>
             <Play size={18} className="fill-current ml-0.5" />
             <span className="tracking-wider">{getButtonLabel()}</span>
-            <kbd className="text-[10px] uppercase font-mono font-light px-1.5 py-0.5 rounded bg-black/20 text-primary-foreground/80 border border-black/10 leading-none">Space</kbd>
+            <kbd className="inline-flex items-center justify-center text-[10px] uppercase font-mono font-medium px-2 py-0.5 rounded-md bg-black/20 text-primary-foreground/90 border border-black/20 shadow-sm leading-none">
+              Space
+            </kbd>
           </>
         )}
       </button>

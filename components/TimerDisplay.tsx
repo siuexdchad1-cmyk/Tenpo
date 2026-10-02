@@ -6,6 +6,7 @@ import { useSubjectStore } from '../store/subjectStore';
 import { useRankStore } from '../store/rankStore';
 import { formatTime, TimerPhase } from '../lib/timer';
 import { Plus, Pencil, Check, X, Target } from 'lucide-react';
+import { InspirationalQuote } from './InspirationalQuote';
 
 export const TimerDisplay: React.FC = () => {
   const {
@@ -20,6 +21,9 @@ export const TimerDisplay: React.FC = () => {
     cycleCount,
     extendTime,
     activeSubjectId,
+    focusMinutes,
+    shortBreakMinutes,
+    longBreakMinutes,
   } = useTimerStore();
 
   const { subjects } = useSubjectStore();
@@ -63,14 +67,30 @@ export const TimerDisplay: React.FC = () => {
     }
   };
 
-  // Daily Focus Ring Calculation
-  const progressRatio = Math.min(1, Math.max(0, todayMinutesStudied / (dailyGoalMinutes || 60)));
-  const ringRadius = 175;
+  // Session Countdown Progress (for the circular progress ring around the timer)
+  const totalPhaseSeconds =
+    phase === 'focus'
+      ? focusMinutes * 60
+      : phase === 'short_break'
+      ? shortBreakMinutes * 60
+      : longBreakMinutes * 60;
+
+  // Countdown ratio: starts at 1.0 (full circle), counts down to 0.0 as time runs out
+  const countdownRatio = totalPhaseSeconds > 0 ? secondsRemaining / totalPhaseSeconds : 1;
+  const progressRatio = mode === 'flow' ? (flowSecondsElapsed % 3600) / 3600 : countdownRatio;
+
+  // Daily Focus Ratio for the goal indicator below
+  const dailyProgressRatio = Math.min(1, Math.max(0, todayMinutesStudied / (dailyGoalMinutes || 60)));
+
+  const ringRadius = 158;
   const circumference = 2 * Math.PI * ringRadius;
-  const strokeDashoffset = circumference - progressRatio * circumference;
+  const strokeDashoffset = circumference * (1 - Math.min(1, Math.max(0, progressRatio)));
 
   return (
     <div className="relative flex flex-col items-center justify-center text-center select-none w-full max-w-xl mx-auto">
+      {/* Inspirational Quote directly in upper center hero area */}
+      <InspirationalQuote className="mb-3.5 z-10" />
+
       {/* 1. Subject Tag & Interactive Editable Focus Title */}
       <div className="flex flex-col items-center gap-2 mb-4 max-w-lg z-10">
         {activeSubject && (
@@ -203,59 +223,76 @@ export const TimerDisplay: React.FC = () => {
         </div>
       )}
 
-      {/* 4. Giant Timer Readout framed with Daily Focus SVG Ring */}
-      <div className="relative flex items-center justify-center w-full py-2 my-1">
-        {/* Subtle SVG Daily Focus Ring around timer display */}
-        <div className="absolute inset-0 flex items-center justify-center pointer-events-none opacity-40 hover:opacity-70 transition-opacity">
-          <svg className="w-[360px] h-[360px] -rotate-90" viewBox="0 0 380 380">
-            {/* Background Track */}
-            <circle
-              cx="190"
-              cy="190"
-              r={ringRadius}
-              fill="none"
-              stroke="rgba(255, 255, 255, 0.06)"
-              strokeWidth="3.5"
-            />
-            {/* Active Daily Goal Fill */}
-            <circle
-              cx="190"
-              cy="190"
-              r={ringRadius}
-              fill="none"
-              stroke="var(--primary)"
-              strokeWidth="3.5"
-              strokeDasharray={circumference}
-              strokeDashoffset={strokeDashoffset}
-              strokeLinecap="round"
-              className="transition-[stroke-dashoffset] duration-700 ease-spring"
-            />
-          </svg>
+      {/* 4. Timer / Duration Readout cleanly encased inside circular frame */}
+      <div className="relative w-[280px] h-[280px] sm:w-[320px] sm:h-[320px] md:w-[350px] md:h-[350px] rounded-full flex flex-col items-center justify-center bg-black/40 backdrop-blur-2xl border border-white/10 shadow-[0_16px_50px_rgba(0,0,0,0.6)] my-4 select-none">
+        {/* SVG Progress Ring */}
+        <svg className="absolute inset-0 w-full h-full -rotate-90 pointer-events-none p-2" viewBox="0 0 350 350">
+          {/* Background Track */}
+          <circle
+            cx="175"
+            cy="175"
+            r={ringRadius}
+            fill="none"
+            stroke="rgba(255, 255, 255, 0.08)"
+            strokeWidth="4.5"
+          />
+          {/* Active Session Countdown Fill */}
+          <circle
+            cx="175"
+            cy="175"
+            r={ringRadius}
+            fill="none"
+            stroke="var(--primary)"
+            strokeWidth="4.5"
+            strokeDasharray={circumference}
+            strokeDashoffset={strokeDashoffset}
+            strokeLinecap="round"
+            className="transition-[stroke-dashoffset] duration-700 ease-spring drop-shadow-[0_0_8px_var(--primary)]"
+          />
+        </svg>
+
+        {/* Content strictly framed within the circle */}
+        <div className="relative z-10 flex flex-col items-center justify-center text-center px-4">
+          {/* Phase / Mode Tag */}
+          <span className="text-[10px] sm:text-xs font-semibold tracking-widest uppercase text-white/50 mb-1 leading-none">
+            {mode === 'flow'
+              ? 'Flow Mode'
+              : activeTab === 'focus'
+              ? 'Focus Session'
+              : activeTab === 'short_break'
+              ? 'Short Break'
+              : 'Long Break'}
+          </span>
+
+          {/* Clean Satoshi Typography Timer Readout (Strictly contained inside circle) */}
+          <h1 className="text-5xl sm:text-6xl md:text-7xl font-black tracking-tight text-white drop-shadow-[0_8px_24px_rgba(0,0,0,0.9)] tabular-nums selection:bg-primary/30 flex items-center justify-center font-sans leading-none my-1">
+            {displayTime}
+          </h1>
+
+          {/* Quick +5 Min Extension Button inside the circle */}
+          {mode !== 'flow' ? (
+            <button
+              onClick={() => extendTime(300)}
+              className="mt-2.5 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/[0.08] hover:bg-white/[0.16] active:scale-95 text-white/75 hover:text-white border border-white/10 backdrop-blur-md shadow-sm transition-[transform,background-color,color] duration-fast ease-spring text-[11px] font-medium leading-none cursor-pointer"
+              title="Extend current countdown by 5 minutes"
+              aria-label="Extend 5 minutes"
+            >
+              <Plus size={12} />
+              <span>+5 min</span>
+            </button>
+          ) : (
+            <span className="mt-2.5 text-[11px] text-white/40 font-light leading-none">
+              Infinite Flow
+            </span>
+          )}
         </div>
-
-        {/* Clean Satoshi Typography Timer Readout (Mathematically Centered) */}
-        <h1 className="relative z-10 text-7xl sm:text-8xl md:text-9xl font-black tracking-tight text-white drop-shadow-[0_16px_40px_rgba(0,0,0,0.9)] tabular-nums selection:bg-primary/30 flex items-center justify-center font-sans leading-none">
-          {displayTime}
-        </h1>
-
-        {/* Quick +5 Min Extension Button */}
-        {mode !== 'flow' && (
-          <button
-            onClick={() => extendTime(300)}
-            className="absolute right-0 sm:-right-4 top-1/2 -translate-y-1/2 h-10 w-10 rounded-full inline-flex items-center justify-center bg-white/[0.08] hover:bg-white/[0.16] active:scale-95 text-white/70 hover:text-white border border-white/10 backdrop-blur-xl shadow-lg transition-[transform,background-color,color] duration-fast ease-spring group z-20"
-            title="Extend current countdown by 5 minutes"
-            aria-label="Extend 5 minutes"
-          >
-            <Plus size={16} className="group-hover:rotate-90 transition-transform duration-200" />
-          </button>
-        )}
       </div>
 
-      {/* Daily Study Goal Indicator below timer */}
-      <div className="z-10 mt-2 mb-6 flex items-center justify-center gap-2 text-xs font-light text-white/50 tabular-nums leading-none">
+      {/* Daily Study Goal Indicator below circle */}
+      <div className="z-10 mt-1 mb-5 flex items-center justify-center gap-2 text-xs font-light text-white/50 tabular-nums leading-none">
         <span>Daily Goal:</span>
         <span className="font-medium text-white/80">{todayMinutesStudied} / {dailyGoalMinutes}m</span>
-        <span className="text-[10px] text-white/40">({Math.round(progressRatio * 100)}%)</span>
+        <span className="text-[10px] text-white/40">({Math.round(dailyProgressRatio * 100)}%)</span>
       </div>
     </div>
   );

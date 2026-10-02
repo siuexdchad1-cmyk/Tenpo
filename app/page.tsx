@@ -36,16 +36,6 @@ import {
 } from 'lucide-react';
 import { BACKGROUND_PRESETS } from '@/lib/backgrounds';
 
-const INSPIRATIONAL_QUOTES = [
-  'Simplicity is the prerequisite for deep focus.',
-  'Where attention goes, energy flows.',
-  'One focused hour beats ten distracted ones.',
-  'Deep work is the superpower of the 21st century.',
-  'Quiet the noise, and the work will flow.',
-  'Slow is smooth, and smooth is fast.',
-  'Breathe in clarity, exhale distraction.',
-];
-
 function getTimeGreeting(): string {
   const hour = new Date().getHours();
   if (hour >= 5 && hour < 12) return 'Good morning';
@@ -92,24 +82,18 @@ export default function Home() {
   const [goalPlanOpen, setGoalPlanOpen] = useState(false);
   const [upgradeModalOpen, setUpgradeModalOpen] = useState(false);
 
-  // Top-bar greeting & inspirational quote state
-  const [quoteIndex, setQuoteIndex] = useState(0);
+  // Top-bar greeting state
   const [greeting, setGreeting] = useState('Good focus');
 
   // Reference for previous phase to detect completion transitions
   const prevPhaseRef = useRef(phase);
 
-  // Initialize Auth & Rank on startup + Greeting & Quote
+  // Initialize Auth & Rank on startup + Greeting
   useEffect(() => {
     initAuth();
     initRankOnOpen();
     setGreeting(getTimeGreeting());
-    setQuoteIndex(Math.floor(Math.random() * INSPIRATIONAL_QUOTES.length));
   }, [initAuth, initRankOnOpen]);
-
-  const nextQuote = () => {
-    setQuoteIndex((prev) => (prev + 1) % INSPIRATIONAL_QUOTES.length);
-  };
 
   const cycleBackground = () => {
     const currentIndex = BACKGROUND_PRESETS.findIndex((p) => p.id === selectedPresetId);
@@ -263,24 +247,18 @@ export default function Home() {
             }`}
           >
             {/* Left: Brand */}
-            <div className="flex items-center">
-              <span className="text-2xl md:text-3xl font-black tracking-widest leading-none text-foreground drop-shadow-md select-none">
-                TENPO
+            <div className="flex items-center translate-y-1">
+              <span className="text-2xl md:text-3xl font-semibold italic tracking-tight leading-none text-foreground drop-shadow-md select-none">
+                Tenpo
               </span>
             </div>
 
-            {/* Right: Quote / Greeting & Controls Pill (Matching height & alignment) */}
+            {/* Right: Greeting & Controls Pill */}
             <div className="flex items-center gap-3">
-              {/* Inspirational Quote with Click to Shuffle */}
-              <button
-                onClick={nextQuote}
-                className="hidden md:inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 text-xs text-foreground/75 font-light leading-none active:scale-95 transition-[transform,background-color,color] duration-fast ease-spring cursor-pointer"
-                title="Click to shuffle inspirational quote"
-              >
+              {/* Header Greeting */}
+              <div className="hidden md:inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/[0.04] border border-white/10 text-xs text-foreground/75 font-light leading-none select-none">
                 <span className="font-medium text-foreground/90">{greeting}</span>
-                <span className="text-foreground/30">•</span>
-                <span className="truncate italic max-w-xs font-light">"{INSPIRATIONAL_QUOTES[quoteIndex]}"</span>
-              </button>
+              </div>
 
               {/* Quick Background Scenery & Dark Overlay Controls */}
               <div className="inline-flex items-center gap-1.5 p-1 rounded-full bg-black/45 backdrop-blur-2xl border border-white/10 shadow-lg">
