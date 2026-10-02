@@ -43,7 +43,7 @@ export const RankModal: React.FC<RankModalProps> = ({ isOpen, onClose }) => {
       <div className="flex flex-col gap-5 text-foreground">
         {/* 1. League-Style Rank Header Card with Restrained Glow */}
         <div
-          className="relative overflow-hidden p-6 rounded-3xl border flex items-center justify-between shadow-2xl transition-[box-shadow,border-color] duration-500"
+          className="relative overflow-hidden p-4 sm:p-6 rounded-2xl sm:rounded-3xl border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-2xl transition-[box-shadow,border-color] duration-500"
           style={{
             backgroundColor: `${rankInfo.badgeColor}12`,
             borderColor: `${rankInfo.badgeColor}40`,
@@ -51,38 +51,38 @@ export const RankModal: React.FC<RankModalProps> = ({ isOpen, onClose }) => {
           }}
         >
           {/* Rank Badge & Tier */}
-          <div className="flex items-center gap-4 z-10">
+          <div className="flex items-center gap-3 sm:gap-4 z-10">
             <div
-              className="p-4 rounded-2xl border shadow-xl flex items-center justify-center relative animate-badge-pulse"
+              className="p-3 sm:p-4 rounded-2xl border shadow-xl flex items-center justify-center relative animate-badge-pulse shrink-0"
               style={{
                 backgroundColor: `${rankInfo.badgeColor}25`,
                 borderColor: `${rankInfo.badgeColor}60`,
               }}
             >
-              <Shield size={36} style={{ color: rankInfo.badgeColor }} />
+              <Shield size={32} className="sm:w-9 sm:h-9" style={{ color: rankInfo.badgeColor }} />
               <span className="absolute -bottom-1 -right-1 text-[10px] font-black px-1.5 py-0.5 rounded-full bg-black text-white border border-white/20">
                 {isApex ? '★' : rankInfo.divisionRoman}
               </span>
             </div>
 
             <div className="flex flex-col">
-              <span className="text-2xl font-bold tracking-wide" style={{ color: rankInfo.badgeColor }}>
+              <span className="text-xl sm:text-2xl font-bold tracking-wide" style={{ color: rankInfo.badgeColor }}>
                 {rankInfo.tier.toUpperCase()} {rankInfo.divisionRoman}
               </span>
-              <span className="text-xs text-foreground/60 font-light tabular-nums">
+              <span className="text-[11px] sm:text-xs text-foreground/60 font-light tabular-nums">
                 {Math.round(rankInfo.totalRp)} Total Rank Rating (RP) • League System
               </span>
             </div>
           </div>
 
           {/* Study Consistency Streak */}
-          <div className="flex flex-col items-end gap-1.5 z-10">
+          <div className="flex items-center sm:flex-col sm:items-end justify-between sm:justify-start gap-1.5 z-10 w-full sm:w-auto pt-2 sm:pt-0 border-t sm:border-t-0 border-white/10">
             <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-300">
               <Flame size={16} className="fill-amber-400 text-amber-400" />
               <span className="text-xs font-medium tabular-nums">{currentStreak} Day Streak</span>
             </div>
             <span className="text-[10px] text-foreground/40 font-light tabular-nums">
-              Longest: {longestStreak}d • Net-Additive (No Resets)
+              Longest: {longestStreak}d
             </span>
           </div>
         </div>
