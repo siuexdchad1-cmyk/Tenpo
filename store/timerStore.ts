@@ -42,6 +42,9 @@ interface TimerStoreState {
   // History Logs
   sessions: SessionLog[];
 
+  // Completion Signal (increments only on genuine focus timer completion)
+  completedSessionSignal: number;
+
   // Actions
   setMode: (mode: TimerMode) => void;
   setPhase: (phase: TimerPhase) => void;
@@ -81,15 +84,18 @@ export const useTimerStore = create<TimerStoreState>()(
       activeSubjectId: null,
       activeTaskId: null,
       sessions: [],
+      completedSessionSignal: 0,
 
       setMode: (mode) => {
-        const { focusMinutes, shortBreakMinutes, longBreakMinutes, phase } = get();
+        const { focusMinutes, shortBreakMinutes, longBreakMinutes } = get();
         let seconds = focusMinutes * 60;
-        if (phase === 'short_break') seconds = shortBreakMinutes * 60;
-        if (phase === 'long_break') seconds = longBreakMinutes * 60;
+        const nextPhase = mode === 'flow' ? 'focus' : get().phase;
+        if (nextPhase === 'short_break') seconds = shortBreakMinutes * 60;
+        if (nextPhase === 'long_break') seconds = longBreakMinutes * 60;
 
         set({
           mode,
+          phase: nextPhase,
           isRunning: false,
           targetEndTime: null,
           sessionStartTime: null,
@@ -97,7 +103,7 @@ export const useTimerStore = create<TimerStoreState>()(
           flowSecondsElapsed: 0,
         });
 
-        updateDocumentTitle(mode === 'flow' ? '00:00' : formatTime(seconds), phase, false);
+        updateDocumentTitle(mode === 'flow' ? '00:00' : formatTime(seconds), nextPhase, false);
       },
 
       setPhase: (phase) => {
@@ -326,6 +332,7 @@ export const useTimerStore = create<TimerStoreState>()(
 
           set((state) => ({
             sessions: [session!, ...state.sessions],
+            completedSessionSignal: state.completedSessionSignal + 1,
           }));
         }
 

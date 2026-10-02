@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeEach } from 'vitest';
 import {
   formatTime,
   isSessionQualified,
@@ -6,6 +6,7 @@ import {
   DEFAULT_PRESET,
   MIN_QUALIFIED_STUDY_SECONDS,
 } from '../../lib/timer';
+import { useTimerStore } from '../../store/timerStore';
 
 describe('Timer Engine - formatTime', () => {
   it('formats zero seconds as 00:00', () => {
@@ -85,3 +86,47 @@ describe('Timer Engine - Presets Configuration', () => {
     expect(animedoro.longBreakMin).toBe(30);
   });
 });
+
+describe('Timer Store - Phase and Mode Switching', () => {
+  beforeEach(() => {
+    useTimerStore.setState({
+      phase: 'focus',
+      mode: 'pomodoro',
+      completedSessionSignal: 0,
+      isRunning: false,
+    });
+  });
+
+  it('does not increment completedSessionSignal when switching from focus to short break, long break, or flow', () => {
+    const store = useTimerStore.getState();
+
+    // Switch to short break
+    store.setPhase('short_break');
+    expect(useTimerStore.getState().phase).toBe('short_break');
+    expect(useTimerStore.getState().completedSessionSignal).toBe(0);
+
+    // Switch to long break
+    store.setPhase('long_break');
+    expect(useTimerStore.getState().phase).toBe('long_break');
+    expect(useTimerStore.getState().completedSessionSignal).toBe(0);
+
+    // Switch to flow
+    store.setMode('flow');
+    expect(useTimerStore.getState().mode).toBe('flow');
+    expect(useTimerStore.getState().completedSessionSignal).toBe(0);
+
+    // Switch back to focus
+    store.setPhase('focus');
+    expect(useTimerStore.getState().phase).toBe('focus');
+    expect(useTimerStore.getState().completedSessionSignal).toBe(0);
+  });
+
+  it('increments completedSessionSignal when a focus session genuinely completes', () => {
+    const store = useTimerStore.getState();
+    expect(store.completedSessionSignal).toBe(0);
+
+    store.completeCurrentSession();
+    expect(useTimerStore.getState().completedSessionSignal).toBe(1);
+  });
+});
+

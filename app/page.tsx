@@ -55,6 +55,7 @@ export default function Home() {
     resetTimer,
     completeCurrentSession,
     activeTaskId,
+    completedSessionSignal,
   } = useTimerStore();
 
   const { incrementTaskPomodoro } = useTaskStore();
@@ -85,8 +86,8 @@ export default function Home() {
   // Top-bar greeting state
   const [greeting, setGreeting] = useState('Good focus');
 
-  // Reference for previous phase to detect completion transitions
-  const prevPhaseRef = useRef(phase);
+  // Reference for completed session signal to only trigger chime on actual timer completion
+  const prevSignalRef = useRef(completedSessionSignal);
 
   // Initialize Auth & Rank on startup + Greeting
   useEffect(() => {
@@ -144,10 +145,12 @@ export default function Home() {
     };
   }, [isRunning, tick]);
 
-  // Watch for phase transitions (e.g. Focus finished -> Break started)
+  // Watch for actual session completion (Timer reached 0:00 and session completed)
   useEffect(() => {
-    if (prevPhaseRef.current === 'focus' && phase !== 'focus') {
-      // 1. Synthesize chime sound
+    if (completedSessionSignal > prevSignalRef.current) {
+      prevSignalRef.current = completedSessionSignal;
+
+      // 1. Synthesize chime sound on actual session completion
       audioManager.playChime(chimeSound, () => {
         // Visual flash callback
         const body = document.body;
@@ -164,8 +167,7 @@ export default function Home() {
       const currentSeconds = useTimerStore.getState().focusMinutes * 60;
       recordSessionDuration(currentSeconds);
     }
-    prevPhaseRef.current = phase;
-  }, [phase, chimeSound, activeTaskId, incrementTaskPomodoro, recordSessionDuration]);
+  }, [completedSessionSignal, chimeSound, activeTaskId, incrementTaskPomodoro, recordSessionDuration]);
 
   // Global Keyboard Shortcuts (Space, Esc, Ctrl+J / Cmd+J)
   useEffect(() => {
