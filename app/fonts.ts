@@ -7,6 +7,7 @@ import {
   Lexend,
   Playfair_Display,
   Poppins,
+  Bebas_Neue,
 } from 'next/font/google';
 
 /**
@@ -19,6 +20,13 @@ export const satoshi = localFont({
     { path: '../public/fonts/satoshi/Satoshi-VariableItalic.woff2', style: 'italic' },
   ],
   variable: '--font-satoshi',
+  display: 'swap',
+});
+
+export const bebasNeue = Bebas_Neue({
+  weight: '400',
+  subsets: ['latin'],
+  variable: '--font-bebas',
   display: 'swap',
 });
 
@@ -67,6 +75,7 @@ export const poppins = Poppins({
 
 export const fontVariables = [
   satoshi.variable,
+  bebasNeue.variable,
   outfit.variable,
   inter.variable,
   spaceGrotesk.variable,
@@ -78,6 +87,7 @@ export const fontVariables = [
 
 export type AppFont =
   | 'Satoshi'
+  | 'Bebas Neue'
   | 'Outfit'
   | 'Inter'
   | 'Space Grotesk'
@@ -95,6 +105,7 @@ export interface FontOption {
 
 export const APP_FONTS: FontOption[] = [
   { id: 'Satoshi', name: 'Satoshi (Variable)', variable: 'var(--font-satoshi)', isLocal: true },
+  { id: 'Bebas Neue', name: 'Bebas Neue (Lockscreen)', variable: 'var(--font-bebas)' },
   { id: 'Outfit', name: 'Outfit (Modern)', variable: 'var(--font-outfit)' },
   { id: 'Inter', name: 'Inter (Clean)', variable: 'var(--font-inter)' },
   { id: 'Space Grotesk', name: 'Space Grotesk (Tech)', variable: 'var(--font-space-grotesk)' },
@@ -106,6 +117,7 @@ export const APP_FONTS: FontOption[] = [
 
 export const FONT_VARIABLE_MAP: Record<AppFont, string> = {
   Satoshi: 'var(--font-satoshi)',
+  'Bebas Neue': 'var(--font-bebas)',
   Outfit: 'var(--font-outfit)',
   Inter: 'var(--font-inter)',
   'Space Grotesk': 'var(--font-space-grotesk)',

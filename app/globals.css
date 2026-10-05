@@ -134,3 +134,8 @@
 ::-webkit-scrollbar-thumb:hover {
   background: rgba(255, 255, 255, 0.25);
 }
+
+.font-lockscreen {
+  font-family: var(--font-bebas), 'Bebas Neue', 'Oswald', 'Impact', -apple-system, BlinkMacSystemFont, sans-serif;
+  letter-spacing: -0.01em;
+}

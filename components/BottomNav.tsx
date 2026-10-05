@@ -12,6 +12,7 @@ import {
   Maximize2,
   Minimize2,
   User,
+  Palette,
 } from 'lucide-react';
 import { useRankStore } from '../store/rankStore';
 import { useAuthStore } from '../store/authStore';
@@ -23,6 +24,7 @@ interface BottomNavProps {
   onOpenRank: () => void;
   onOpenStats: () => void;
   onOpenSettings: () => void;
+  onOpenThemes?: () => void;
   onOpenAuth: () => void;
   onOpenGoalPlan?: () => void;
 }
@@ -34,6 +36,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
   onOpenRank,
   onOpenStats,
   onOpenSettings,
+  onOpenThemes,
   onOpenAuth,
 }) => {
   const { currentStreak, getRankInfo } = useRankStore();
@@ -123,12 +126,24 @@ export const BottomNav: React.FC<BottomNavProps> = ({
             <BarChart3 size={18} />
           </button>
 
+          {/* Theme & Wallpapers Studio */}
+          {onOpenThemes && (
+            <button
+              onClick={onOpenThemes}
+              className="h-10 w-10 min-w-[40px] rounded-full inline-flex items-center justify-center bg-white/[0.04] hover:bg-white/[0.1] active:scale-95 text-foreground/80 hover:text-foreground border border-white/10 transition-[transform,background-color,color] duration-fast ease-spring outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              title="Wallpaper & Theme Studio"
+              aria-label="Theme studio"
+            >
+              <Palette size={18} />
+            </button>
+          )}
+
           {/* Settings Trigger */}
           <button
             onClick={onOpenSettings}
             className="h-10 w-10 min-w-[40px] rounded-full inline-flex items-center justify-center bg-white/[0.04] hover:bg-white/[0.1] active:scale-95 text-foreground/80 hover:text-foreground border border-white/10 transition-[transform,background-color,color] duration-fast ease-spring outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            title="Themes, Audio Chimes & Preferences"
-            aria-label="Settings and themes"
+            title="Audio Chimes, Goals & Preferences"
+            aria-label="Settings"
           >
             <Settings size={18} />
           </button>

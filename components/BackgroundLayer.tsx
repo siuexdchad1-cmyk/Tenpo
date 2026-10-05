@@ -2,50 +2,42 @@
 
 import React from 'react';
 import { useSettingsStore } from '../store/settingsStore';
-import { BACKGROUND_PRESETS } from '../lib/backgrounds';
 
 export const BackgroundLayer: React.FC = () => {
-  const { selectedPresetId, customImageUrl, customYoutubeUrl, overlayOpacity } = useSettingsStore();
-
-  const preset = BACKGROUND_PRESETS.find((p) => p.id === selectedPresetId);
+  const { overlayOpacity, getActiveTheme, selectedPresetId, customYoutubeUrl } = useSettingsStore();
+  const theme = getActiveTheme();
 
   return (
     <div className="fixed inset-0 -z-10 w-full h-full overflow-hidden select-none pointer-events-none">
-      {/* 1. Gradient / Image Background */}
-      {preset?.type === 'gradient' && (
+      {/* 1. Solid Minimal Background */}
+      {theme.type === 'solid' && (
         <div
-          className="absolute inset-0 w-full h-full transition-all duration-700 ease-out"
-          style={{ background: preset.value }}
+          className="absolute inset-0 w-full h-full transition-colors duration-700 ease-out"
+          style={{ backgroundColor: theme.value }}
         />
       )}
 
-      {preset?.type === 'image' && (
+      {/* 2. Scenic Photo Background */}
+      {theme.type === 'image' && (
         <div
           className="absolute inset-0 w-full h-full bg-cover bg-center transition-all duration-700 ease-out"
-          style={{ backgroundImage: `url(${preset.value})` }}
+          style={{ backgroundImage: `url(${theme.value})` }}
         />
       )}
 
-      {preset?.type === 'video' && (
+      {/* 3. Ambient Video Background */}
+      {theme.type === 'video' && (
         <video
           autoPlay
           loop
           muted
           playsInline
           className="absolute inset-0 w-full h-full object-cover transition-opacity duration-700"
-          src={preset.value}
+          src={theme.value}
         />
       )}
 
-      {/* Custom Image Background */}
-      {selectedPresetId === 'custom-image' && customImageUrl && (
-        <div
-          className="absolute inset-0 w-full h-full bg-cover bg-center transition-all duration-700 ease-out"
-          style={{ backgroundImage: `url(${customImageUrl})` }}
-        />
-      )}
-
-      {/* Custom YouTube Background */}
+      {/* 4. Custom YouTube Stream */}
       {selectedPresetId === 'custom-youtube' && customYoutubeUrl && (
         <div className="absolute inset-0 w-full h-full pointer-events-none overflow-hidden scale-125">
           <iframe
@@ -57,14 +49,16 @@ export const BackgroundLayer: React.FC = () => {
         </div>
       )}
 
-      {/* 2. Adjustable Dark Overlay Tint (Configured via Slider) */}
-      <div
-        className="absolute inset-0 w-full h-full transition-opacity duration-300 backdrop-blur-[1px]"
-        style={{
-          backgroundColor: '#000000',
-          opacity: overlayOpacity,
-        }}
-      />
+      {/* 5. Adjustable Dark Overlay Tint */}
+      {overlayOpacity > 0 && (
+        <div
+          className="absolute inset-0 w-full h-full transition-opacity duration-300 pointer-events-none"
+          style={{
+            backgroundColor: '#000000',
+            opacity: overlayOpacity,
+          }}
+        />
+      )}
     </div>
   );
 };

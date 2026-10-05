@@ -1,11 +1,12 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useTimerStore } from '../store/timerStore';
 import { useSubjectStore } from '../store/subjectStore';
 import { useRankStore } from '../store/rankStore';
+import { useSettingsStore } from '../store/settingsStore';
 import { formatTime } from '../lib/timer';
-import { Plus, Pencil, Check, X, Target } from 'lucide-react';
+import { Plus, Pencil, Check, X, Target, Calendar } from 'lucide-react';
 import { InspirationalQuote } from './InspirationalQuote';
 
 const FOCUS_PRESETS = [5, 10, 15, 25, 45, 60];
@@ -29,6 +30,10 @@ export const TimerDisplay: React.FC = () => {
 
   const { subjects } = useSubjectStore();
   const { dailyGoalMinutes, todayMinutesStudied } = useRankStore();
+  const { getActiveTheme } = useSettingsStore();
+
+  const activeTheme = getActiveTheme();
+  const timerStyle = activeTheme.timerStyle;
 
   const [isEditingTitle, setIsEditingTitle] = useState(false);
   const [inputVal, setInputVal] = useState(currentFocusTitle);
@@ -69,11 +74,6 @@ export const TimerDisplay: React.FC = () => {
     }
   };
 
-  // Session Progress
-  const totalPhaseSeconds = focusMinutes * 60;
-  const countdownRatio = totalPhaseSeconds > 0 ? secondsRemaining / totalPhaseSeconds : 1;
-  const progressRatio = mode === 'flow' ? (flowSecondsElapsed % 3600) / 3600 : countdownRatio;
-
   // Focus, Break & Total Time calculations
   const focusElapsed =
     mode === 'flow'
@@ -89,36 +89,104 @@ export const TimerDisplay: React.FC = () => {
   // Daily Focus Ratio for the goal indicator below
   const dailyProgressRatio = Math.min(1, Math.max(0, todayMinutesStudied / (dailyGoalMinutes || 60)));
 
-  const ringRadius = 158;
-  const circumference = 2 * Math.PI * ringRadius;
-  const strokeDashoffset = circumference * (1 - Math.min(1, Math.max(0, progressRatio)));
-
   const isPresetSelected = FOCUS_PRESETS.includes(focusMinutes);
 
-  return (
-    <div className="relative flex flex-col items-center justify-center text-center select-none w-full max-w-xl mx-auto">
-      {/* Inspirational Quote directly in upper center hero area */}
-      <InspirationalQuote className="mb-3.5 z-10" />
+  // Formatted live date header inspired by lockscreen aesthetic
+  const [dateFormatted, setDateFormatted] = useState('');
+  useEffect(() => {
+    const today = new Date();
+    setDateFormatted(
+      today.toLocaleDateString('en-US', {
+        weekday: 'short',
+        day: 'numeric',
+        month: 'short',
+      })
+    );
+  }, []);
 
-      {/* 1. Subject Tag & Interactive Editable Focus Title */}
-      <div className="flex flex-col items-center gap-2 mb-3.5 max-w-lg z-10">
+  return (
+    <div className="relative flex flex-col items-center justify-center text-center select-none w-full max-w-2xl mx-auto px-3 sm:px-4">
+      {/* 1. Date Header / Context Badge directly above clock (Lockscreen style) */}
+      <div className="flex items-center gap-2 mb-1 z-10">
+        <span
+          className="text-xs sm:text-sm font-medium tracking-widest uppercase transition-colors"
+          style={{
+            color: timerStyle.textColor,
+            opacity: 0.75,
+            textShadow: timerStyle.textShadow || '0 2px 10px rgba(0,0,0,0.5)',
+          }}
+        >
+          {dateFormatted}
+        </span>
         {activeSubject && (
           <div
-            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium border backdrop-blur-md shadow-sm transition-[background-color,border-color] duration-200"
+            className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium border backdrop-blur-md shadow-sm transition-[background-color,border-color] duration-200"
             style={{
-              backgroundColor: `${activeSubject.color}18`,
-              borderColor: `${activeSubject.color}45`,
+              backgroundColor: `${activeSubject.color}20`,
+              borderColor: `${activeSubject.color}50`,
               color: activeSubject.color,
             }}
           >
             <span
-              className="w-2 h-2 rounded-full animate-pulse"
+              className="w-1.5 h-1.5 rounded-full animate-pulse"
               style={{ backgroundColor: activeSubject.color }}
             />
             <span>{activeSubject.name}</span>
           </div>
         )}
+      </div>
 
+      {/* 2. GIANT LOCKSCREEN CLOCK TYPOGRAPHY (No circular ring) */}
+      <div className="relative flex flex-col items-center justify-center my-0.5 sm:my-1 w-full overflow-visible">
+        <h1
+          className={`font-lockscreen font-normal tracking-tight selection:bg-primary/30 flex items-center justify-center select-none transition-all duration-300 drop-shadow-2xl ${
+            displayTime.length > 8
+              ? 'text-[3.5rem] xs:text-[4.5rem] sm:text-[6rem] md:text-[7.5rem] leading-[0.88]'
+              : displayTime.length > 5
+              ? 'text-[4.5rem] xs:text-[5.5rem] sm:text-[7rem] md:text-[8.5rem] lg:text-[9.5rem] leading-[0.85]'
+              : 'text-[7.5rem] xs:text-[9.5rem] sm:text-[12rem] md:text-[14rem] lg:text-[16rem] leading-[0.82]'
+          }`}
+          style={{
+            color: timerStyle.textColor,
+            textShadow: timerStyle.textShadow || '0 4px 30px rgba(0,0,0,0.85)',
+          }}
+        >
+          {displayTime}
+        </h1>
+      </div>
+
+      {/* 3. Session Status (Highlights Break timer when paused) */}
+      <div className="flex items-center gap-2 mb-2.5 z-10">
+        <span
+          className={`text-[11px] sm:text-xs font-semibold tracking-widest uppercase px-3 py-1 rounded-full border backdrop-blur-xl shadow-md transition-colors ${
+            !isRunning && breakStartTime
+              ? 'bg-amber-500/20 text-amber-300 border-amber-500/40 animate-pulse'
+              : 'bg-black/35 text-white/70 border-white/10'
+          }`}
+        >
+          {!isRunning && breakStartTime
+            ? `Break • ${formatTime(currentBreakSeconds)}`
+            : mode === 'flow'
+            ? 'Flow Session'
+            : 'Focus Session'}
+        </span>
+
+        {/* Quick +5 Min Extension Button */}
+        {mode !== 'flow' ? (
+          <button
+            onClick={() => extendTime(300)}
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/[0.08] hover:bg-white/[0.16] active:scale-95 text-white/80 hover:text-white border border-white/10 backdrop-blur-md shadow-sm transition-all text-[11px] font-medium leading-none cursor-pointer"
+            title="Extend countdown by 5 minutes"
+            aria-label="Extend 5 minutes"
+          >
+            <Plus size={11} />
+            <span>+5m</span>
+          </button>
+        ) : null}
+      </div>
+
+      {/* 4. Interactive Editable Focus Title */}
+      <div className="flex flex-col items-center gap-2 mb-3 max-w-lg z-10">
         {isEditingTitle ? (
           <form
             onSubmit={handleTitleSubmit}
@@ -133,7 +201,7 @@ export const TimerDisplay: React.FC = () => {
               }}
               placeholder="What are you focusing on?"
               autoFocus
-              className="bg-transparent text-white text-center text-sm sm:text-base font-medium outline-none w-64 max-w-xs placeholder-white/40 leading-none"
+              className="bg-transparent text-white text-center text-sm font-medium outline-none w-64 max-w-xs placeholder-white/40 leading-none"
             />
             <button
               type="submit"
@@ -157,28 +225,27 @@ export const TimerDisplay: React.FC = () => {
               setInputVal(currentFocusTitle);
               setIsEditingTitle(true);
             }}
-            className="group inline-flex items-center gap-2.5 px-4 py-2 rounded-full bg-black/40 hover:bg-black/60 border border-white/10 hover:border-white/20 backdrop-blur-xl shadow-lg transition-[transform,background-color,border-color] duration-fast ease-spring active:scale-95"
+            className="group inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-black/40 hover:bg-black/60 border border-white/10 hover:border-white/20 backdrop-blur-xl shadow-lg transition-[transform,background-color,border-color] duration-fast ease-spring active:scale-95"
             title="Click to rename active focus task"
           >
-            <Target size={14} className="text-white/40 group-hover:text-primary transition-colors" />
-            <span className="text-sm sm:text-base font-medium text-white/90 group-hover:text-white tracking-wide leading-none">
+            <Target size={13} className="text-white/40 group-hover:text-primary transition-colors" />
+            <span className="text-xs sm:text-sm font-medium text-white/90 group-hover:text-white tracking-wide leading-none">
               {currentFocusTitle || 'Deep Study Session'}
             </span>
-            <span className="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-full bg-white/10 text-white/60 group-hover:text-white group-hover:bg-white/20 transition-all font-light leading-none">
-              <Pencil size={11} />
+            <span className="inline-flex items-center gap-1 text-[10px] px-1.5 py-0.5 rounded-full bg-white/10 text-white/60 group-hover:text-white group-hover:bg-white/20 transition-all font-light leading-none">
+              <Pencil size={10} />
               <span>Edit</span>
             </span>
           </button>
         )}
       </div>
 
-      {/* 2. Streamlined Mode Tabs: Focus Mode & Flow Mode */}
+      {/* 5. Streamlined Mode Tabs: Focus Mode & Flow Mode */}
       <div
         role="tablist"
         aria-label="Timer Mode"
-        className="relative w-full max-w-[280px] flex items-center p-1 rounded-full bg-black/45 backdrop-blur-2xl border border-white/10 shadow-xl mb-3 z-10 mx-auto"
+        className="relative w-full max-w-[260px] flex items-center p-1 rounded-full bg-black/40 backdrop-blur-2xl border border-white/10 shadow-xl mb-3 z-10 mx-auto"
       >
-        {/* Animated Sliding Background Pill */}
         <div
           className="absolute top-1 bottom-1 rounded-full bg-white/[0.14] border border-white/20 shadow-md backdrop-blur-md transition-all duration-250 ease-spring pointer-events-none"
           style={{
@@ -207,7 +274,7 @@ export const TimerDisplay: React.FC = () => {
         })}
       </div>
 
-      {/* 3. Preset Interval Buttons + Custom Time (Focus Mode only) */}
+      {/* 6. Preset Interval Buttons + Custom Time (Focus Mode only) */}
       {activeTab === 'focus' && (
         <div className="flex flex-wrap items-center justify-center gap-1.5 mb-2.5 z-10 animate-fade-in max-w-sm mx-auto">
           {FOCUS_PRESETS.map((mins) => {
@@ -224,7 +291,7 @@ export const TimerDisplay: React.FC = () => {
                     ? 'bg-primary text-primary-foreground font-semibold shadow-md border border-primary/50'
                     : 'bg-white/[0.05] hover:bg-white/[0.12] text-white/70 hover:text-white border border-white/10'
                 }`}
-                title={`Instant one-click: Set ${mins} minutes`}
+                title={`Set ${mins} minutes`}
               >
                 {mins}m
               </button>
@@ -293,81 +360,8 @@ export const TimerDisplay: React.FC = () => {
         </div>
       )}
 
-      {/* 4. Timer / Duration Readout cleanly encased inside circular frame */}
-      <div className="relative w-[260px] h-[260px] xs:w-[280px] xs:h-[280px] sm:w-[320px] sm:h-[320px] md:w-[350px] md:h-[350px] rounded-full flex flex-col items-center justify-center bg-black/40 backdrop-blur-2xl border border-white/10 shadow-[0_16px_50px_rgba(0,0,0,0.6)] my-2.5 sm:my-3 select-none">
-        {/* SVG Progress Ring */}
-        <svg className="absolute inset-0 w-full h-full -rotate-90 pointer-events-none p-2" viewBox="0 0 350 350">
-          {/* Background Track */}
-          <circle
-            cx="175"
-            cy="175"
-            r={ringRadius}
-            fill="none"
-            stroke="rgba(255, 255, 255, 0.08)"
-            strokeWidth="4.5"
-          />
-          {/* Active Session Countdown Fill */}
-          <circle
-            cx="175"
-            cy="175"
-            r={ringRadius}
-            fill="none"
-            stroke="var(--primary)"
-            strokeWidth="4.5"
-            strokeDasharray={circumference}
-            strokeDashoffset={strokeDashoffset}
-            strokeLinecap="round"
-            className="transition-[stroke-dashoffset] duration-700 ease-spring drop-shadow-[0_0_8px_var(--primary)]"
-          />
-        </svg>
-
-        {/* Content strictly framed within the circle */}
-        <div className="relative z-10 flex flex-col items-center justify-center text-center px-4">
-          {/* Status Label: Highlights Break timer when paused */}
-          <span
-            className={`text-[10px] sm:text-xs font-semibold tracking-widest uppercase mb-1 leading-none transition-colors ${
-              !isRunning && breakStartTime ? 'text-amber-300 animate-pulse' : 'text-white/50'
-            }`}
-          >
-            {!isRunning && breakStartTime
-              ? `Break • ${formatTime(currentBreakSeconds)}`
-              : mode === 'flow'
-              ? 'Flow Mode'
-              : 'Focus Session'}
-          </span>
-
-          {/* Clean Satoshi Typography Timer Readout (Strictly contained inside circle, adapts for HH:MM:SS) */}
-          <h1
-            className={`font-black tracking-tight text-white drop-shadow-[0_8px_24px_rgba(0,0,0,0.9)] tabular-nums selection:bg-primary/30 flex items-center justify-center font-sans leading-none my-1 ${
-              displayTime.length > 5
-                ? 'text-3xl xs:text-4xl sm:text-5xl md:text-6xl'
-                : 'text-5xl xs:text-6xl sm:text-6xl md:text-7xl'
-            }`}
-          >
-            {displayTime}
-          </h1>
-
-          {/* Quick +5 Min Extension Button inside the circle */}
-          {mode !== 'flow' ? (
-            <button
-              onClick={() => extendTime(300)}
-              className="mt-2 sm:mt-2.5 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/[0.08] hover:bg-white/[0.16] active:scale-95 text-white/75 hover:text-white border border-white/10 backdrop-blur-md shadow-sm transition-[transform,background-color,color] duration-fast ease-spring text-[11px] font-medium leading-none cursor-pointer"
-              title="Extend current countdown by 5 minutes"
-              aria-label="Extend 5 minutes"
-            >
-              <Plus size={12} />
-              <span>+5 min</span>
-            </button>
-          ) : (
-            <span className="mt-2 sm:mt-2.5 text-[11px] text-white/40 font-light leading-none">
-              Infinite Flow
-            </span>
-          )}
-        </div>
-      </div>
-
-      {/* 5. Live Session Stats: Focus Time, Break Time (on pause), and Total Time */}
-      <div className="z-10 mt-1 sm:mt-2 mb-2 flex items-center justify-center gap-2 sm:gap-3 px-3 sm:px-4 py-1.5 rounded-full bg-black/40 backdrop-blur-xl border border-white/10 text-[11px] sm:text-xs shadow-md max-w-[92vw] overflow-hidden">
+      {/* 7. Live Session Stats: Focus Time, Break Time (on pause), and Total Time */}
+      <div className="z-10 mt-1 mb-1.5 flex items-center justify-center gap-2 sm:gap-3 px-3 sm:px-4 py-1.5 rounded-full bg-black/40 backdrop-blur-xl border border-white/10 text-[11px] sm:text-xs shadow-md max-w-[92vw] overflow-hidden">
         <div className="flex items-center gap-1.5">
           <span className="text-white/50 text-[11px] font-light uppercase tracking-wider">Focus</span>
           <span className="font-semibold text-white tabular-nums">{formatTime(focusElapsed)}</span>
@@ -396,12 +390,15 @@ export const TimerDisplay: React.FC = () => {
         </div>
       </div>
 
-      {/* Daily Study Goal Indicator below stats */}
-      <div className="z-10 mt-1 mb-4 flex items-center justify-center gap-2 text-xs font-light text-white/50 tabular-nums leading-none">
+      {/* 8. Daily Study Goal Indicator */}
+      <div className="z-10 mb-3 flex items-center justify-center gap-2 text-xs font-light text-white/50 tabular-nums leading-none">
         <span>Daily Goal:</span>
         <span className="font-medium text-white/80">{todayMinutesStudied} / {dailyGoalMinutes}m</span>
         <span className="text-[10px] text-white/40">({Math.round(dailyProgressRatio * 100)}%)</span>
       </div>
+
+      {/* Inspirational Quote below timer */}
+      <InspirationalQuote className="mb-2 z-10" />
     </div>
   );
 };

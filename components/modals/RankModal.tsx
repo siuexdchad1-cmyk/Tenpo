@@ -4,7 +4,7 @@ import React from 'react';
 import { Modal } from '../ui/Modal';
 import { Progress } from '../ui/Progress';
 import { useRankStore } from '../../store/rankStore';
-import { Shield, Flame, TrendingUp, Sparkles, AlertCircle, Award } from 'lucide-react';
+import { Shield, Flame, TrendingUp, Sparkles, AlertCircle, Award, Star } from 'lucide-react';
 
 interface RankModalProps {
   isOpen: boolean;
@@ -60,8 +60,8 @@ export const RankModal: React.FC<RankModalProps> = ({ isOpen, onClose }) => {
               }}
             >
               <Shield size={32} className="sm:w-9 sm:h-9" style={{ color: rankInfo.badgeColor }} />
-              <span className="absolute -bottom-1 -right-1 text-[10px] font-black px-1.5 py-0.5 rounded-full bg-black text-white border border-white/20">
-                {isApex ? '★' : rankInfo.divisionRoman}
+              <span className="absolute -bottom-1 -right-1 text-[10px] font-black px-1.5 py-0.5 rounded-full bg-black text-white border border-white/20 flex items-center justify-center">
+                {isApex ? <Star size={10} className="fill-amber-400 text-amber-400" /> : rankInfo.divisionRoman}
               </span>
             </div>
 

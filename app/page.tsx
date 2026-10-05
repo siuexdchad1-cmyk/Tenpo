@@ -6,6 +6,7 @@ import { TimerDisplay } from '@/components/TimerDisplay';
 import { TimerControls } from '@/components/TimerControls';
 import { BottomNav } from '@/components/BottomNav';
 import { ZenOverlay } from '@/components/ZenOverlay';
+import { AestheticWidgets } from '@/components/AestheticWidgets';
 
 // Drawers
 import { TodoDrawer } from '@/components/drawers/TodoDrawer';
@@ -19,6 +20,7 @@ import { StatsModal } from '@/components/modals/StatsModal';
 import { AuthModal } from '@/components/modals/AuthModal';
 import { GoalPlanModal } from '@/components/modals/GoalPlanModal';
 import { UpgradeModal } from '@/components/modals/UpgradeModal';
+import { ThemeSelectorModal } from '@/components/modals/ThemeSelectorModal';
 import { useSubscriptionStore } from '@/store/subscriptionStore';
 
 // Stores & Audio
@@ -33,8 +35,10 @@ import { FONT_VARIABLE_MAP } from '@/app/fonts';
 import {
   Image as ImageIcon,
   Moon,
+  Sparkles,
+  Palette,
 } from 'lucide-react';
-import { BACKGROUND_PRESETS } from '@/lib/backgrounds';
+import { THEME_PRESETS } from '@/lib/backgrounds';
 
 function getTimeGreeting(): string {
   const hour = new Date().getHours();
@@ -68,6 +72,7 @@ export default function Home() {
     setSelectedPresetId,
     overlayOpacity,
     setOverlayOpacity,
+    getActiveTheme,
   } = useSettingsStore();
   const { initAuth } = useAuthStore();
 
@@ -76,6 +81,7 @@ export default function Home() {
   const [soundsOpen, setSoundsOpen] = useState(false);
   const [brainDumpOpen, setBrainDumpOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [themeModalOpen, setThemeModalOpen] = useState(false);
 
   const [rankModalOpen, setRankModalOpen] = useState(false);
   const [statsModalOpen, setStatsModalOpen] = useState(false);
@@ -97,19 +103,19 @@ export default function Home() {
   }, [initAuth, initRankOnOpen]);
 
   const cycleBackground = () => {
-    const currentIndex = BACKGROUND_PRESETS.findIndex((p) => p.id === selectedPresetId);
-    const nextIndex = (currentIndex + 1) % BACKGROUND_PRESETS.length;
-    setSelectedPresetId(BACKGROUND_PRESETS[nextIndex].id);
+    const currentIndex = THEME_PRESETS.findIndex((p) => p.id === selectedPresetId);
+    const nextIndex = (currentIndex + 1) % THEME_PRESETS.length;
+    setSelectedPresetId(THEME_PRESETS[nextIndex].id);
   };
 
   const cycleOverlayTint = () => {
-    const steps = [0.35, 0.55, 0.75, 0.9];
+    const steps = [0.0, 0.15, 0.35, 0.55, 0.75];
     const nextStep = steps.find((s) => s > overlayOpacity + 0.05) ?? steps[0];
     setOverlayOpacity(nextStep);
   };
 
-  const currentPreset = BACKGROUND_PRESETS.find((p) => p.id === selectedPresetId);
-  const presetName = currentPreset?.name || 'Scene';
+  const activeThemeObj = getActiveTheme();
+  const themeName = activeThemeObj?.name || 'Theme';
 
   // Apply theme and font attributes to body & document root
   useEffect(() => {
@@ -152,7 +158,6 @@ export default function Home() {
 
       // 1. Synthesize chime sound on actual session completion
       audioManager.playChime(chimeSound, () => {
-        // Visual flash callback
         const body = document.body;
         body.style.filter = 'brightness(1.4)';
         setTimeout(() => (body.style.filter = 'brightness(1)'), 150);
@@ -196,6 +201,7 @@ export default function Home() {
           soundsOpen ||
           brainDumpOpen ||
           settingsOpen ||
+          themeModalOpen ||
           rankModalOpen ||
           statsModalOpen ||
           authModalOpen ||
@@ -206,6 +212,7 @@ export default function Home() {
           setSoundsOpen(false);
           setBrainDumpOpen(false);
           setSettingsOpen(false);
+          setThemeModalOpen(false);
           setRankModalOpen(false);
           setStatsModalOpen(false);
           setAuthModalOpen(false);
@@ -226,6 +233,7 @@ export default function Home() {
     soundsOpen,
     brainDumpOpen,
     settingsOpen,
+    themeModalOpen,
     rankModalOpen,
     statsModalOpen,
     authModalOpen,
@@ -237,10 +245,23 @@ export default function Home() {
     <ZenOverlay>
       {(isZenFaded) => (
         <main className="relative flex flex-col items-center justify-between min-h-[100dvh] w-full px-3 sm:px-6 pt-3 sm:pt-6 pb-20 md:pb-6 overflow-x-hidden overflow-y-auto">
-          {/* Fullscreen Video / Image / Gradient Background */}
+          {/* Fullscreen Video / Image / Solid Minimal Background */}
           <BackgroundLayer />
 
-          {/* Top Brand, Greeting/Quote & Quick Scenery Bar (Zen Fades during study) */}
+          {/* iPadOS-Style Aesthetic Widgets Stack (Left side on wide screens) */}
+          <div
+            className={`transition-opacity duration-300 ${
+              isZenFaded ? 'opacity-0 pointer-events-none' : 'opacity-100'
+            }`}
+          >
+            <AestheticWidgets
+              onOpenSounds={() => setSoundsOpen(true)}
+              onOpenTodo={() => setTodoOpen(true)}
+              onOpenRank={() => setRankModalOpen(true)}
+            />
+          </div>
+
+          {/* Top Brand, Greeting/Quote & Theme Controls (Zen Fades during study) */}
           <header
             className={`w-full max-w-6xl flex items-center justify-between gap-2 sm:gap-4 transition-opacity z-20 ${
               isZenFaded
@@ -255,31 +276,31 @@ export default function Home() {
               </span>
             </div>
 
-            {/* Right: Greeting, Scenery, Dimmer & Mobile Auth Pill */}
+            {/* Right: Greeting, Wallpaper Studio, Dimmer & Mobile Auth Pill */}
             <div className="flex items-center gap-2 sm:gap-3">
               {/* Header Greeting */}
-              <div className="hidden md:inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/[0.04] border border-white/10 text-xs text-foreground/75 font-light leading-none select-none">
+              <div className="hidden md:inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-black/40 backdrop-blur-2xl border border-white/10 text-xs text-foreground/80 font-light leading-none select-none shadow-md">
                 <span className="font-medium text-foreground/90">{greeting}</span>
               </div>
 
-              {/* Quick Background Scenery, Dark Overlay & Mobile Sync Controls */}
+              {/* Wallpaper & Theme Studio Button */}
               <div className="inline-flex items-center gap-1 sm:gap-1.5 p-1 rounded-full bg-black/45 backdrop-blur-2xl border border-white/10 shadow-lg">
                 <button
-                  onClick={cycleBackground}
-                  className="h-8 px-2.5 sm:px-3 rounded-full inline-flex items-center gap-1.5 bg-white/[0.04] hover:bg-white/[0.1] active:scale-95 text-foreground/80 hover:text-foreground border border-white/10 transition-[transform,background-color,color] duration-fast ease-spring text-xs font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  title={`Current Scene: ${presetName}. Click to cycle background scenery.`}
+                  onClick={() => setThemeModalOpen(true)}
+                  className="h-8 px-2.5 sm:px-3 rounded-full inline-flex items-center gap-1.5 bg-white/[0.04] hover:bg-white/[0.1] active:scale-95 text-foreground/85 hover:text-foreground border border-white/10 transition-[transform,background-color,color] duration-fast ease-spring text-xs font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
+                  title="Click to open Wallpaper & Theme Studio (Mountains, Solids, Custom images)"
                 >
-                  <ImageIcon size={14} className="text-primary shrink-0" />
-                  <span className="max-w-[100px] truncate hidden sm:inline">{presetName}</span>
+                  <Palette size={14} className="text-primary shrink-0" />
+                  <span className="max-w-[110px] truncate hidden sm:inline">{themeName}</span>
                 </button>
 
                 <button
                   onClick={cycleOverlayTint}
-                  className="h-8 w-8 rounded-full inline-flex items-center justify-center bg-white/[0.04] hover:bg-white/[0.1] active:scale-95 text-foreground/80 hover:text-foreground border border-white/10 transition-[transform,background-color,color] duration-fast ease-spring outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  title={`Dark Overlay: ${Math.round(overlayOpacity * 100)}%. Click to cycle dimness.`}
-                  aria-label="Adjust dark overlay opacity"
+                  className="h-8 w-8 rounded-full inline-flex items-center justify-center bg-white/[0.04] hover:bg-white/[0.1] active:scale-95 text-foreground/80 hover:text-foreground border border-white/10 transition-[transform,background-color,color] duration-fast ease-spring outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
+                  title={`Wallpaper Dimmer: ${Math.round(overlayOpacity * 100)}%. Click to cycle opacity.`}
+                  aria-label="Adjust wallpaper opacity"
                 >
-                  <Moon size={14} className={overlayOpacity >= 0.7 ? 'text-primary' : 'text-foreground/70'} />
+                  <Moon size={14} className={overlayOpacity >= 0.35 ? 'text-primary' : 'text-foreground/70'} />
                 </button>
 
                 {/* Account / Cloud Sync Trigger (Quick access in mobile header) */}
@@ -301,10 +322,10 @@ export default function Home() {
             </div>
           </header>
 
-          {/* Central Hero: Readout, Task, Dots & Playback Controls (Mathematically Centered) */}
-          <section className="relative flex flex-col items-center justify-center my-auto z-10 w-full max-w-xl mx-auto">
-            {/* Subtle radial backdrop vignette behind hero for pristine contrast over busy neon/photo backgrounds */}
-            <div className="absolute -inset-10 -z-10 rounded-full bg-black/45 blur-3xl scale-110 pointer-events-none" />
+          {/* Central Hero: Giant Lockscreen Clock & Playback Controls */}
+          <section className="relative flex flex-col items-center justify-center my-auto z-10 w-full max-w-2xl mx-auto">
+            {/* Subtle soft backdrop vignette */}
+            <div className="absolute -inset-10 -z-10 rounded-full bg-black/25 blur-3xl scale-125 pointer-events-none" />
             <TimerDisplay />
             <div
               className={`w-full flex items-center justify-center transition-opacity ${
@@ -332,6 +353,7 @@ export default function Home() {
               onOpenRank={() => setRankModalOpen(true)}
               onOpenStats={() => setStatsModalOpen(true)}
               onOpenSettings={() => setSettingsOpen(true)}
+              onOpenThemes={() => setThemeModalOpen(true)}
               onOpenAuth={() => setAuthModalOpen(true)}
             />
           </div>
@@ -359,9 +381,15 @@ export default function Home() {
             onClose={() => setSettingsOpen(false)}
             onOpenGoalPlanner={() => setGoalPlanOpen(true)}
             onOpenUpgrade={() => setUpgradeModalOpen(true)}
+            onOpenThemes={() => setThemeModalOpen(true)}
           />
 
           {/* Modals */}
+          <ThemeSelectorModal
+            isOpen={themeModalOpen}
+            onClose={() => setThemeModalOpen(false)}
+          />
+
           <RankModal
             isOpen={rankModalOpen}
             onClose={() => setRankModalOpen(false)}

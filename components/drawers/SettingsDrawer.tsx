@@ -30,10 +30,12 @@ interface SettingsDrawerProps {
   onClose: () => void;
   onOpenGoalPlanner?: () => void;
   onOpenUpgrade?: () => void;
+  onOpenThemes?: () => void;
 }
 
 const FONTS: { id: AppFont; name: string }[] = [
   { id: 'Satoshi', name: 'Satoshi (Variable)' },
+  { id: 'Bebas Neue', name: 'Bebas Neue (Lockscreen)' },
   { id: 'Outfit', name: 'Outfit (Modern)' },
   { id: 'Inter', name: 'Inter (Clean)' },
   { id: 'Space Grotesk', name: 'Space Grotesk (Tech)' },
@@ -48,6 +50,7 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
   onClose,
   onOpenGoalPlanner,
   onOpenUpgrade,
+  onOpenThemes,
 }) => {
   const {
     theme,
@@ -200,7 +203,7 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Sliders size={15} className="text-primary" />
-              <span className="text-xs font-bold text-foreground/90">Dark Overlay Tint</span>
+              <span className="text-xs font-bold text-foreground/90">Wallpaper Dimmer (Overlay)</span>
             </div>
             <span className="text-xs font-mono text-foreground/60 tabular-nums">
               {Math.round(overlayOpacity * 100)}%
@@ -212,18 +215,31 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
             step={0.05}
             value={overlayOpacity}
             onChange={(val) => setOverlayOpacity(val)}
-            ariaLabel="Dark Overlay Tint"
+            ariaLabel="Wallpaper Dimmer"
           />
         </div>
 
-        {/* 5. Background Presets */}
+        {/* 5. Theme & Wallpaper Studio */}
         <div className="flex flex-col gap-3">
-          <div className="flex items-center gap-2 text-xs font-bold text-foreground/80">
-            <ImageIcon size={15} className="text-primary" />
-            <span>Background Scenery</span>
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2 text-xs font-bold text-foreground/80">
+              <ImageIcon size={15} className="text-primary" />
+              <span>Wallpapers & Themes</span>
+            </div>
+            {onOpenThemes && (
+              <button
+                onClick={() => {
+                  onClose();
+                  onOpenThemes();
+                }}
+                className="text-[11px] font-semibold text-primary hover:underline flex items-center gap-1 cursor-pointer"
+              >
+                <span>Theme Studio →</span>
+              </button>
+            )}
           </div>
 
-          <div className="grid grid-cols-2 gap-2 max-h-48 overflow-y-auto pr-1">
+          <div className="grid grid-cols-2 gap-2 max-h-56 overflow-y-auto pr-1">
             {BACKGROUND_PRESETS.map((preset) => {
               const isSelected = selectedPresetId === preset.id;
               return (
@@ -237,9 +253,9 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
                   }`}
                   style={{
                     background:
-                      preset.type === 'gradient'
+                      preset.type === 'solid'
                         ? preset.value
-                        : `linear-gradient(rgba(0,0,0,0.6), rgba(0,0,0,0.6)), url(${
+                        : `linear-gradient(rgba(0,0,0,0.5), rgba(0,0,0,0.7)), url(${
                             preset.thumbnail || preset.value
                           }) center/cover`,
                   }}

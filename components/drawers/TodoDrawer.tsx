@@ -18,6 +18,7 @@ import {
   Sparkles,
   Check,
   AlertTriangle,
+  Timer,
 } from 'lucide-react';
 
 interface TodoDrawerProps {
@@ -204,7 +205,7 @@ export const TodoDrawer: React.FC<TodoDrawerProps> = ({
                     onChange={(e) => setNewTaskPomodoros(Number(e.target.value))}
                     className="w-10 bg-transparent text-xs text-foreground font-medium text-center outline-none tabular-nums"
                   />
-                  <span className="text-xs text-foreground/50">🍅</span>
+                  <span className="text-[11px] text-foreground/50 font-medium">sessions</span>
                 </div>
 
                 <button
@@ -296,8 +297,9 @@ export const TodoDrawer: React.FC<TodoDrawerProps> = ({
                                 {subject.name}
                               </span>
                             )}
-                            <span className="text-[11px] text-foreground/40 tabular-nums">
-                              {task.completedPomodoros} / {task.estimatedPomodoros} 🍅
+                            <span className="inline-flex items-center gap-1 text-[11px] text-foreground/45 tabular-nums">
+                              <Timer size={11} className="text-primary/70" />
+                              <span>{task.completedPomodoros} / {task.estimatedPomodoros}</span>
                             </span>
 
                             {task.isCommitted && (

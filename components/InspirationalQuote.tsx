@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
-import { Quote, getRandomQuote, fetchLiveQuote } from '@/lib/quotes';
+import { Quote, getRandomQuote, fetchLiveQuote, TRENDING_REEL_QUOTES } from '@/lib/quotes';
 import { Sparkles, RefreshCw } from 'lucide-react';
 
 interface InspirationalQuoteProps {
@@ -13,9 +13,13 @@ export const InspirationalQuote: React.FC<InspirationalQuoteProps> = ({
   className = '',
   autoRotateInterval = 90000,
 }) => {
-  const [currentQuote, setCurrentQuote] = useState<Quote>(() => getRandomQuote());
+  const [currentQuote, setCurrentQuote] = useState<Quote>(TRENDING_REEL_QUOTES[0]);
   const [isFading, setIsFading] = useState(false);
   const [isFetching, setIsFetching] = useState(false);
+
+  useEffect(() => {
+    setCurrentQuote(getRandomQuote());
+  }, []);
 
   const rotateQuote = useCallback(async () => {
     setIsFading(true);
