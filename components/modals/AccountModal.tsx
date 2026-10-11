@@ -49,6 +49,8 @@ import {
   Zap,
   Check,
   Smartphone,
+  Copy,
+  ExternalLink,
 } from 'lucide-react';
 
 interface AccountModalProps {
@@ -158,6 +160,17 @@ export const AccountModal: React.FC<AccountModalProps> = ({ isOpen, onClose }) =
   const [offlineToggled, setOfflineToggled] = useState(false);
   const [isCloudOnline, setIsCloudOnline] = useState(false);
 
+  // Google specific state & instant profile prompt
+  const [googleNotice, setGoogleNotice] = useState<{
+    show: boolean;
+    error: string;
+    setupUrl?: string;
+  } | null>(null);
+  const [googleNameInput, setGoogleNameInput] = useState('');
+  const [googleEmailInput, setGoogleEmailInput] = useState('');
+  const [copiedCallback, setCopiedCallback] = useState(false);
+  const [showGooglePrompt, setShowGooglePrompt] = useState(false);
+
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -261,18 +274,51 @@ export const AccountModal: React.FC<AccountModalProps> = ({ isOpen, onClose }) =
 
   const handleOAuth = async (provider: 'google' | 'github') => {
     clearMessages();
+    setGoogleNotice(null);
     setOauthLoading(provider);
 
     const result = provider === 'google' ? await signInWithGoogle() : await signInWithGitHub();
     setOauthLoading(null);
 
     if (result.error) {
-      setErrorMessage(result.error);
+      if (result.isProviderDisabled) {
+        setGoogleNotice({
+          show: true,
+          error: result.error,
+          setupUrl: result.setupUrl,
+        });
+      } else {
+        setErrorMessage(result.error);
+      }
+    }
+  };
+
+  const handleGoogleInstantLogin = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    clearMessages();
+    const name = googleNameInput.trim() || 'Google Scholar';
+    const email = googleEmailInput.trim() || `${name.toLowerCase().replace(/[^a-z0-9]/g, '')}@gmail.com`;
+    await continueWithSocialLocal('google', name, email);
+    setGoogleNotice(null);
+    setShowGooglePrompt(false);
+    onClose();
+  };
+
+  const callbackUrl = `${(cloudUrl || 'https://vezhctwzmxuhntqlxbqs.supabase.co').replace(/\/$/, '')}/auth/v1/callback`;
+  const handleCopyCallback = () => {
+    if (typeof navigator !== 'undefined') {
+      navigator.clipboard.writeText(callbackUrl);
+      setCopiedCallback(true);
+      setTimeout(() => setCopiedCallback(false), 2000);
     }
   };
 
   const handleSocialLocalFallback = async (provider: 'google' | 'github' | 'apple' | 'discord') => {
     clearMessages();
+    if (provider === 'google') {
+      setShowGooglePrompt(true);
+      return;
+    }
     await continueWithSocialLocal(provider);
     onClose();
   };
@@ -400,6 +446,86 @@ export const AccountModal: React.FC<AccountModalProps> = ({ isOpen, onClose }) =
           <span>{successMessage}</span>
         </div>
       )}
+
+      {/* Google OAuth Configuration Guidance & Instant Fallback */}
+      {googleNotice?.show && (
+        <div className="flex flex-col gap-2.5 p-3.5 rounded-2xl bg-amber-500/[0.08] border border-amber-500/30 text-xs animate-in fade-in duration-200">
+          <div className="flex items-start gap-2">
+            <AlertCircle size={15} className="text-amber-400 mt-0.5 shrink-0" />
+            <div className="flex flex-col gap-0.5">
+              <span className="font-semibold text-foreground">
+                Google Cloud Sign In Needs Setup
+              </span>
+              <span className="text-[11px] text-foreground/70">
+                Google OAuth is not enabled in your Supabase project dashboard yet. You can sign in immediately with a Google Scholar profile below, or view the 2-minute setup guide.
+              </span>
+            </div>
+          </div>
+
+          <form onSubmit={handleGoogleInstantLogin} className="flex flex-col gap-2 p-2.5 rounded-xl bg-black/40 border border-white/10 mt-1">
+            <span className="text-[11px] font-semibold text-foreground/90 flex items-center gap-1.5">
+              <GoogleIcon /> Instant Google Profile
+            </span>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <input
+                type="text"
+                value={googleNameInput}
+                onChange={(e) => setGoogleNameInput(e.target.value)}
+                placeholder="Name (e.g. Arya Tare)"
+                className="bg-card/60 border border-border rounded-lg px-2.5 py-1.5 text-xs text-foreground placeholder-foreground/30 outline-none focus:border-primary/50"
+              />
+              <input
+                type="email"
+                value={googleEmailInput}
+                onChange={(e) => setGoogleEmailInput(e.target.value)}
+                placeholder="Gmail (e.g. arya@gmail.com)"
+                className="bg-card/60 border border-border rounded-lg px-2.5 py-1.5 text-xs text-foreground placeholder-foreground/30 outline-none focus:border-primary/50"
+              />
+            </div>
+            <div className="flex items-center gap-2 mt-0.5">
+              <button
+                type="submit"
+                className="flex-1 py-1.5 rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-bold active:scale-95 transition-all shadow-sm"
+              >
+                Sign In with Google Identity
+              </button>
+              <button
+                type="button"
+                onClick={() => setGoogleNotice(null)}
+                className="px-2.5 py-1.5 rounded-lg border border-white/10 text-foreground/50 hover:text-foreground text-xs"
+              >
+                Dismiss
+              </button>
+            </div>
+          </form>
+
+          <details className="text-[11px] text-foreground/70">
+            <summary className="cursor-pointer font-semibold hover:text-foreground text-primary/90 flex items-center gap-1 select-none">
+              <span>How to enable Google in Supabase (2 mins)</span>
+            </summary>
+            <div className="mt-2 p-2.5 rounded-xl bg-black/30 border border-white/5 flex flex-col gap-2 text-[11px]">
+              <ol className="list-decimal pl-4 space-y-1 text-foreground/75">
+                <li>Create an OAuth 2.0 Web Client ID in the <a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noreferrer" className="text-primary underline">Google Cloud Console</a>.</li>
+                <li>Add Authorized Redirect URI:</li>
+              </ol>
+              <div className="flex items-center gap-1.5 p-1.5 rounded-lg bg-white/[0.04] border border-white/10 font-mono text-[10px]">
+                <span className="flex-1 truncate select-all">{callbackUrl}</span>
+                <button
+                  type="button"
+                  onClick={handleCopyCallback}
+                  className="px-2 py-0.5 rounded bg-primary text-primary-foreground font-sans text-[10px] font-semibold active:scale-95 transition-all shrink-0 flex items-center gap-1"
+                >
+                  <Copy size={10} />
+                  <span>{copiedCallback ? 'Copied' : 'Copy URI'}</span>
+                </button>
+              </div>
+              <p className="text-[10px] text-foreground/60">
+                3. Go to <a href="https://supabase.com/dashboard/project/vezhctwzmxuhntqlxbqs/auth/providers" target="_blank" rel="noreferrer" className="text-primary underline">Supabase Dashboard &gt; Auth &gt; Providers &gt; Google</a>, paste your Client ID &amp; Secret, and toggle Enable to ON.
+              </p>
+            </div>
+          </details>
+        </div>
+      )}
     </>
   );
 
@@ -407,6 +533,26 @@ export const AccountModal: React.FC<AccountModalProps> = ({ isOpen, onClose }) =
 
   const EmailAuthTab = () => (
     <div className="flex flex-col gap-3">
+      {/* Quick Google Sign In */}
+      {!showForgot && (
+        <div className="flex flex-col gap-2">
+          <button
+            type="button"
+            onClick={() => handleOAuth('google')}
+            disabled={!!oauthLoading || isSubmitting}
+            className="w-full flex items-center justify-center gap-2.5 py-2.5 rounded-xl border border-border bg-white/[0.04] hover:bg-white/[0.08] text-foreground text-xs font-semibold active:scale-95 transition-all shadow-sm"
+          >
+            {oauthLoading === 'google' ? <RefreshCw size={13} className="animate-spin text-primary" /> : <GoogleIcon />}
+            <span>Continue with Google</span>
+          </button>
+
+          <div className="relative flex items-center justify-center my-0.5">
+            <div className="w-full border-t border-border/50" />
+            <span className="absolute bg-[#0b0f19] px-2 text-[10px] text-foreground/40 font-mono">or email</span>
+          </div>
+        </div>
+      )}
+
       {/* Switch between Sign In / Sign Up */}
       <div className="flex items-center p-1 rounded-xl bg-card/60 border border-border">
         <button
@@ -768,13 +914,56 @@ export const AccountModal: React.FC<AccountModalProps> = ({ isOpen, onClose }) =
           </button>
           <button
             type="button"
-            onClick={() => handleSocialLocalFallback('google')}
-            title="Create local profile without cloud redirect"
-            className="px-2.5 py-2.5 rounded-xl border border-white/10 bg-white/[0.02] hover:bg-white/[0.06] text-[10px] text-foreground/60 hover:text-foreground"
+            onClick={() => setShowGooglePrompt(!showGooglePrompt)}
+            title="Create instant Google profile locally"
+            className="px-3 py-2.5 rounded-xl border border-white/10 bg-white/[0.02] hover:bg-white/[0.06] text-[11px] text-foreground/70 hover:text-foreground font-medium"
           >
-            Local
+            Instant
           </button>
         </div>
+
+        {/* Instant Google Profile Dropdown Form */}
+        {showGooglePrompt && (
+          <form
+            onSubmit={handleGoogleInstantLogin}
+            className="p-3 rounded-xl bg-black/40 border border-white/10 flex flex-col gap-2 animate-in fade-in duration-200"
+          >
+            <span className="text-[11px] font-semibold text-foreground/80 flex items-center gap-1.5">
+              <GoogleIcon /> Instant Google Profile
+            </span>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <input
+                type="text"
+                value={googleNameInput}
+                onChange={(e) => setGoogleNameInput(e.target.value)}
+                placeholder="Name (e.g. Arya Tare)"
+                className="bg-card/60 border border-border rounded-lg px-2.5 py-1.5 text-xs text-foreground placeholder-foreground/30 outline-none focus:border-primary/50"
+              />
+              <input
+                type="email"
+                value={googleEmailInput}
+                onChange={(e) => setGoogleEmailInput(e.target.value)}
+                placeholder="Gmail (e.g. arya@gmail.com)"
+                className="bg-card/60 border border-border rounded-lg px-2.5 py-1.5 text-xs text-foreground placeholder-foreground/30 outline-none focus:border-primary/50"
+              />
+            </div>
+            <div className="flex items-center gap-2 mt-0.5">
+              <button
+                type="submit"
+                className="flex-1 py-1.5 rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-bold active:scale-95 transition-all shadow-sm"
+              >
+                Sign In as Google User
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowGooglePrompt(false)}
+                className="px-2.5 py-1.5 rounded-lg border border-white/10 text-foreground/50 hover:text-foreground text-xs"
+              >
+                Cancel
+              </button>
+            </div>
+          </form>
+        )}
 
         {/* GitHub */}
         <div className="flex items-center gap-2">
@@ -791,7 +980,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({ isOpen, onClose }) =
             type="button"
             onClick={() => handleSocialLocalFallback('github')}
             title="Create local profile without cloud redirect"
-            className="px-2.5 py-2.5 rounded-xl border border-white/10 bg-white/[0.02] hover:bg-white/[0.06] text-[10px] text-foreground/60 hover:text-foreground"
+            className="px-3 py-2.5 rounded-xl border border-white/10 bg-white/[0.02] hover:bg-white/[0.06] text-[11px] text-foreground/70 hover:text-foreground font-medium"
           >
             Local
           </button>
@@ -827,16 +1016,27 @@ export const AccountModal: React.FC<AccountModalProps> = ({ isOpen, onClose }) =
       {/* Profile Card */}
       <div className="p-4 rounded-2xl bg-card/70 border border-border backdrop-blur-xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-lg">
         <div className="flex items-center gap-3">
-          <div
-            className="w-12 h-12 rounded-2xl flex items-center justify-center border shadow-inner transition-transform active:scale-95 shrink-0"
-            style={{
-              backgroundColor: `${currentAvatarConfig.color}25`,
-              borderColor: `${currentAvatarConfig.color}50`,
-              color: currentAvatarConfig.color,
-            }}
-          >
-            <AvatarIcon size={24} />
-          </div>
+          {user?.avatar?.startsWith('http') ? (
+            <img
+              src={user.avatar}
+              alt={user.displayName}
+              className="w-12 h-12 rounded-2xl object-cover border border-white/20 shadow-inner shrink-0"
+              onError={(e) => {
+                (e.currentTarget as HTMLElement).style.display = 'none';
+              }}
+            />
+          ) : (
+            <div
+              className="w-12 h-12 rounded-2xl flex items-center justify-center border shadow-inner transition-transform active:scale-95 shrink-0"
+              style={{
+                backgroundColor: `${currentAvatarConfig.color}25`,
+                borderColor: `${currentAvatarConfig.color}50`,
+                color: currentAvatarConfig.color,
+              }}
+            >
+              <AvatarIcon size={24} />
+            </div>
+          )}
 
           <div className="flex flex-col">
             {isEditingName ? (
@@ -875,6 +1075,13 @@ export const AccountModal: React.FC<AccountModalProps> = ({ isOpen, onClose }) =
                 <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
                 {user!.isCloudSynced ? 'Cloud Synced' : 'Local-First'}
               </span>
+              {(user?.email?.toLowerCase().includes('gmail') ||
+                user?.email?.toLowerCase().includes('google') ||
+                user?.id?.includes('google')) && (
+                <span className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full bg-blue-500/15 text-blue-300 border border-blue-500/30 font-medium">
+                  <GoogleIcon /> Google Account
+                </span>
+              )}
               <span className="text-[10px] text-foreground/40 font-mono">Rank: {stats.rankTier}</span>
             </div>
           </div>

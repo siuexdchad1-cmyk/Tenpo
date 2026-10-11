@@ -93,12 +93,17 @@ interface AuthStoreState {
   // Instant archetypes & Guest
   startWithPersona: (personaId: StudyPersonaId) => Promise<void>;
   continueAsGuest: () => Promise<void>;
-  continueWithSocialLocal: (provider: 'google' | 'github' | 'apple' | 'discord', handle?: string) => Promise<void>;
+  continueWithSocialLocal: (
+    provider: 'google' | 'github' | 'apple' | 'discord',
+    handle?: string,
+    customEmail?: string,
+    customAvatar?: string
+  ) => Promise<void>;
 
   // Social OAuth (Cloud)
-  signInWithGoogle: () => Promise<{ error?: string }>;
-  signInWithGitHub: () => Promise<{ error?: string }>;
-  signInWithOAuth: (provider: 'google' | 'github' | 'apple' | 'discord') => Promise<{ error?: string }>;
+  signInWithGoogle: () => Promise<{ error?: string; isProviderDisabled?: boolean; provider?: string; setupUrl?: string }>;
+  signInWithGitHub: () => Promise<{ error?: string; isProviderDisabled?: boolean; provider?: string; setupUrl?: string }>;
+  signInWithOAuth: (provider: 'google' | 'github' | 'apple' | 'discord') => Promise<{ error?: string; isProviderDisabled?: boolean; provider?: string; setupUrl?: string }>;
   sendPasswordReset: (email: string) => Promise<{ error?: string }>;
 
   // Multi-account & Profile
@@ -236,6 +241,40 @@ const PERSONA_CONFIGS: Record<StudyPersonaId, {
   },
 };
 
+// Helper to format Supabase user into Tenpo UserAccount with Google/GitHub profile metadata
+function mapSupabaseUser(user: any): UserAccount {
+  const provider = user.app_metadata?.provider || user.identities?.[0]?.provider || 'email';
+  const isGoogle = provider === 'google';
+  const isGitHub = provider === 'github';
+  const isOAuth = isGoogle || isGitHub || (!!provider && provider !== 'email');
+
+  const displayName =
+    user.user_metadata?.full_name ||
+    user.user_metadata?.name ||
+    user.user_metadata?.display_name ||
+    user.email?.split('@')[0] ||
+    (isGoogle ? 'Google Scholar' : 'Tenpo Scholar');
+
+  const avatar =
+    user.user_metadata?.avatar_url ||
+    user.user_metadata?.picture ||
+    user.user_metadata?.avatar ||
+    (isGoogle ? 'scholar' : isGitHub ? 'compass' : 'scholar');
+
+  return {
+    id: user.id,
+    email: user.email || null,
+    displayName,
+    avatar,
+    createdAt: user.created_at || new Date().toISOString(),
+    lastLoginAt: new Date().toISOString(),
+    isCloudSynced: true,
+    accountType: isOAuth ? 'oauth' : 'email',
+  };
+}
+
+let authStateSubscribed = false;
+
 export const useAuthStore = create<AuthStoreState>()(
   persist(
     (set, get) => ({
@@ -250,7 +289,104 @@ export const useAuthStore = create<AuthStoreState>()(
       setAuthModalOpen: (authModalOpen) => set({ authModalOpen }),
 
       initAuth: async () => {
-        // 1. If Supabase is active and not offline, attempt session check with quick timeout
+        // 1. Process URL parameters if returning from OAuth flow
+        if (typeof window !== 'undefined') {
+          const urlParams = new URLSearchParams(window.location.search);
+          const authError = urlParams.get('error_description') || urlParams.get('error');
+          const code = urlParams.get('code');
+
+          if (authError) {
+            set({ syncError: `Google sign-in notice: ${authError}`, authModalOpen: true });
+            const cleanUrl = new URL(window.location.href);
+            cleanUrl.searchParams.delete('error');
+            cleanUrl.searchParams.delete('error_description');
+            cleanUrl.searchParams.delete('error_code');
+            window.history.replaceState({}, document.title, cleanUrl.pathname + (cleanUrl.search || ''));
+          }
+
+          if (code && supabase && !isOfflineMode()) {
+            try {
+              const { data } = await supabase.auth.exchangeCodeForSession(code);
+              if (data?.session?.user) {
+                const cloudUser = mapSupabaseUser(data.session.user);
+                const { accounts } = get();
+                const existingIdx = accounts.findIndex(
+                  (a) =>
+                    a.account.id === cloudUser.id ||
+                    (cloudUser.email && a.account.email?.toLowerCase() === cloudUser.email.toLowerCase())
+                );
+                let updatedAccounts: StoredAccountRecord[];
+                if (existingIdx >= 0) {
+                  updatedAccounts = accounts.map((a, i) =>
+                    i === existingIdx ? { ...a, account: cloudUser } : a
+                  );
+                } else {
+                  updatedAccounts = [
+                    ...accounts,
+                    { account: cloudUser, snapshot: captureCurrentSnapshot() },
+                  ];
+                }
+                set({
+                  user: cloudUser,
+                  accounts: updatedAccounts,
+                  isLoading: false,
+                  authModalOpen: false,
+                });
+                get().syncNow();
+              }
+              const cleanUrl = new URL(window.location.href);
+              cleanUrl.searchParams.delete('code');
+              cleanUrl.searchParams.delete('state');
+              window.history.replaceState({}, document.title, cleanUrl.pathname + (cleanUrl.search || ''));
+            } catch (exchangeErr) {
+              console.warn('[AuthStore] OAuth code exchange warning:', exchangeErr);
+            }
+          }
+        }
+
+        // 2. Setup persistent Supabase Auth Listener (only once)
+        if (supabase && !isOfflineMode() && !authStateSubscribed) {
+          authStateSubscribed = true;
+          supabase.auth.onAuthStateChange(async (event, newSession) => {
+            if (
+              newSession?.user &&
+              (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED' || event === 'USER_UPDATED')
+            ) {
+              const cloudUser = mapSupabaseUser(newSession.user);
+              const { accounts } = get();
+              const existingIdx = accounts.findIndex(
+                (a) =>
+                  a.account.id === cloudUser.id ||
+                  (cloudUser.email && a.account.email?.toLowerCase() === cloudUser.email.toLowerCase())
+              );
+              let updatedAccounts: StoredAccountRecord[];
+              if (existingIdx >= 0) {
+                updatedAccounts = accounts.map((a, i) =>
+                  i === existingIdx ? { ...a, account: cloudUser } : a
+                );
+              } else {
+                updatedAccounts = [
+                  ...accounts,
+                  { account: cloudUser, snapshot: captureCurrentSnapshot() },
+                ];
+              }
+              set({
+                user: cloudUser,
+                accounts: updatedAccounts,
+                isLoading: false,
+                authModalOpen: false,
+              });
+              get().syncNow();
+            } else if (event === 'SIGNED_OUT') {
+              const { user } = get();
+              if (user?.isCloudSynced) {
+                set({ user: null, lastSyncedAt: null });
+              }
+            }
+          });
+        }
+
+        // 3. Check for existing active session
         if (supabase && !isOfflineMode()) {
           try {
             const isReachable = await pingActiveSupabase();
@@ -260,43 +396,26 @@ export const useAuthStore = create<AuthStoreState>()(
               } = await withTimeout(supabase.auth.getSession(), 2500);
 
               if (session?.user) {
-                const cloudUser: UserAccount = {
-                  id: session.user.id,
-                  email: session.user.email || null,
-                  displayName:
-                    session.user.user_metadata?.display_name ||
-                    session.user.email?.split('@')[0] ||
-                    'Tenpo Scholar',
-                  avatar: session.user.user_metadata?.avatar || 'scholar',
-                  createdAt: session.user.created_at || new Date().toISOString(),
-                  lastLoginAt: new Date().toISOString(),
-                  isCloudSynced: true,
-                  accountType: 'email',
-                };
-
-                set({ user: cloudUser, isLoading: false });
+                const cloudUser = mapSupabaseUser(session.user);
+                const { accounts } = get();
+                const existingIdx = accounts.findIndex(
+                  (a) =>
+                    a.account.id === cloudUser.id ||
+                    (cloudUser.email && a.account.email?.toLowerCase() === cloudUser.email.toLowerCase())
+                );
+                let updatedAccounts: StoredAccountRecord[];
+                if (existingIdx >= 0) {
+                  updatedAccounts = accounts.map((a, i) =>
+                    i === existingIdx ? { ...a, account: cloudUser } : a
+                  );
+                } else {
+                  updatedAccounts = [
+                    ...accounts,
+                    { account: cloudUser, snapshot: captureCurrentSnapshot() },
+                  ];
+                }
+                set({ user: cloudUser, accounts: updatedAccounts, isLoading: false });
                 get().syncNow();
-
-                // Setup listener
-                supabase.auth.onAuthStateChange(async (_event, newSession) => {
-                  if (newSession?.user) {
-                    const updated: UserAccount = {
-                      id: newSession.user.id,
-                      email: newSession.user.email || null,
-                      displayName:
-                        newSession.user.user_metadata?.display_name ||
-                        newSession.user.email?.split('@')[0] ||
-                        'Tenpo Scholar',
-                      avatar: newSession.user.user_metadata?.avatar || 'scholar',
-                      createdAt: newSession.user.created_at || new Date().toISOString(),
-                      lastLoginAt: new Date().toISOString(),
-                      isCloudSynced: true,
-                      accountType: 'email',
-                    };
-                    set({ user: updated });
-                    get().syncNow();
-                  }
-                });
                 return;
               }
             }
@@ -305,7 +424,7 @@ export const useAuthStore = create<AuthStoreState>()(
           }
         }
 
-        // 2. Local active user check
+        // 4. Local active user check
         const { user } = get();
         set({ user: user || null, isLoading: false });
       },
@@ -721,7 +840,7 @@ export const useAuthStore = create<AuthStoreState>()(
         });
       },
 
-      continueWithSocialLocal: async (provider, handle) => {
+      continueWithSocialLocal: async (provider, handle, customEmail, customAvatar) => {
         const { accounts, user } = get();
         if (user) {
           const snap = captureCurrentSnapshot();
@@ -731,13 +850,19 @@ export const useAuthStore = create<AuthStoreState>()(
           set({ accounts: savedAccounts });
         }
 
-        const cleanHandle = handle?.trim() || `${provider.charAt(0).toUpperCase() + provider.slice(1)} Scholar`;
+        const cleanHandle = handle?.trim() || `${provider === 'google' ? 'Google' : provider.charAt(0).toUpperCase() + provider.slice(1)} Scholar`;
+        const email =
+          customEmail?.trim() ||
+          (cleanHandle.includes('@')
+            ? cleanHandle
+            : `${cleanHandle.toLowerCase().replace(/[^a-z0-9]/g, '')}@${provider === 'google' ? 'gmail.com' : `${provider}.local`}`);
+        const displayName = cleanHandle.includes('@') ? cleanHandle.split('@')[0] : cleanHandle;
         const now = new Date().toISOString();
         const socialAccount: UserAccount = {
           id: `social_${provider}_${Date.now()}`,
-          email: `${cleanHandle.toLowerCase().replace(/\s+/g, '')}@${provider}.local`,
-          displayName: cleanHandle,
-          avatar: provider === 'github' ? 'compass' : provider === 'google' ? 'scholar' : 'zen',
+          email,
+          displayName,
+          avatar: customAvatar || (provider === 'google' ? 'scholar' : provider === 'github' ? 'compass' : 'zen'),
           createdAt: now,
           lastLoginAt: now,
           isCloudSynced: false,
@@ -768,7 +893,7 @@ export const useAuthStore = create<AuthStoreState>()(
       signInWithOAuth: async (provider) => {
         if (!supabase || isOfflineMode()) {
           return {
-            error: 'Supabase cloud connection is not active. Please configure your live Supabase project in Cloud Settings, or use Instant Local Account / Passcode.',
+            error: 'Supabase cloud connection is not active. Please configure your live Supabase project in Cloud Settings, or use Instant Google Profile.',
           };
         }
 
@@ -776,18 +901,64 @@ export const useAuthStore = create<AuthStoreState>()(
         const isReachable = await pingActiveSupabase();
         if (!isReachable) {
           return {
-            error: 'Supabase cloud project is unreachable or offline. Verify the project URL in Cloud Settings, or use Instant Local Account / Passcode.',
+            error: 'Supabase cloud project is unreachable or offline. Verify the project URL in Cloud Settings, or use Instant Google Profile.',
           };
         }
 
         try {
-          const { error } = await supabase.auth.signInWithOAuth({
+          const redirectTo = typeof window !== 'undefined' ? `${window.location.origin}` : undefined;
+
+          // Request OAuth URL without immediate window navigation so we can preflight check provider availability
+          const { data, error } = await supabase.auth.signInWithOAuth({
             provider: provider as any,
             options: {
-              redirectTo: typeof window !== 'undefined' ? `${window.location.origin}` : undefined,
+              redirectTo,
+              skipBrowserRedirect: true,
             },
           });
-          if (error) return { error: error.message };
+
+          if (error) {
+            return { error: error.message };
+          }
+
+          if (!data?.url) {
+            return { error: `Failed to initialize ${provider} authentication flow.` };
+          }
+
+          // Preflight verify that the provider is enabled on the Supabase backend
+          // When a provider is not enabled, Supabase returns HTTP 400 with "Unsupported provider: provider is not enabled"
+          try {
+            const preflight = await withTimeout(
+              fetch(data.url, { method: 'GET', redirect: 'manual' }),
+              3500
+            );
+
+            if (preflight.status === 400) {
+              let bodyText = '';
+              try {
+                const json = await preflight.json();
+                bodyText = json.msg || json.message || '';
+              } catch {
+                bodyText = await preflight.text();
+              }
+
+              if (bodyText.includes('not enabled') || preflight.headers.get('x-sb-error-code') === 'validation_failed') {
+                return {
+                  error: `${provider.charAt(0).toUpperCase() + provider.slice(1)} OAuth is not enabled in your Supabase project dashboard.`,
+                  isProviderDisabled: true,
+                  provider,
+                  setupUrl: 'https://supabase.com/dashboard/project/vezhctwzmxuhntqlxbqs/auth/providers',
+                };
+              }
+            }
+          } catch (preflightErr) {
+            console.warn('[AuthStore] OAuth preflight check warning:', preflightErr);
+          }
+
+          // Provider is valid: navigate to OAuth provider login
+          if (typeof window !== 'undefined') {
+            window.location.href = data.url;
+          }
           return {};
         } catch (err: any) {
           return { error: err.message || `${provider} sign-in failed.` };

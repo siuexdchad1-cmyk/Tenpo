@@ -169,9 +169,20 @@ export const BottomNav: React.FC<BottomNavProps> = ({
             title={user ? `Signed in as ${user.displayName} (${user.email || 'Local'})` : 'Sign in to sync across devices'}
           >
             {user ? (
-              <div className="w-5 h-5 rounded-full bg-primary/30 text-primary flex items-center justify-center text-[10px] font-bold border border-primary/50">
-                {user.displayName.charAt(0).toUpperCase()}
-              </div>
+              user.avatar?.startsWith('http') ? (
+                <img
+                  src={user.avatar}
+                  alt={user.displayName}
+                  className="w-5 h-5 rounded-full object-cover border border-primary/50 shrink-0"
+                  onError={(e) => {
+                    (e.currentTarget as HTMLElement).style.display = 'none';
+                  }}
+                />
+              ) : (
+                <div className="w-5 h-5 rounded-full bg-primary/30 text-primary flex items-center justify-center text-[10px] font-bold border border-primary/50">
+                  {user.displayName.charAt(0).toUpperCase()}
+                </div>
+              )
             ) : (
               <User size={16} />
             )}
@@ -270,9 +281,20 @@ export const BottomNav: React.FC<BottomNavProps> = ({
           aria-label={user ? user.displayName : 'Account'}
         >
           {user ? (
-            <div className="w-5 h-5 rounded-full bg-primary/25 border border-primary/50 text-primary flex items-center justify-center text-[10px] font-bold">
-              {user.displayName.charAt(0).toUpperCase()}
-            </div>
+            user.avatar?.startsWith('http') ? (
+              <img
+                src={user.avatar}
+                alt={user.displayName}
+                className="w-5 h-5 rounded-full object-cover border border-primary/50 shrink-0"
+                onError={(e) => {
+                  (e.currentTarget as HTMLElement).style.display = 'none';
+                }}
+              />
+            ) : (
+              <div className="w-5 h-5 rounded-full bg-primary/25 border border-primary/50 text-primary flex items-center justify-center text-[10px] font-bold">
+                {user.displayName.charAt(0).toUpperCase()}
+              </div>
+            )
           ) : (
             <User size={19} />
           )}
