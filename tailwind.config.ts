@@ -73,6 +73,14 @@ const config: Config = {
           emerald: "var(--emerald)",
           crimson: "var(--crimson)",
         },
+        palette: {
+          midnight: "#190019",
+          violet: "#2B124C",
+          velvet: "#522B5B",
+          mauve: "#854F6C",
+          blush: "#DFB6B2",
+          cream: "#FBE4D8",
+        },
       },
       transitionTimingFunction: {
         spring: "cubic-bezier(0.16, 1, 0.3, 1)",

@@ -124,7 +124,7 @@ export const AestheticWidgets: React.FC<AestheticWidgetsProps> = ({
       >
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-1.5 text-xs font-bold text-white/90">
-            <Flame size={14} className="text-amber-400 fill-amber-400/40" />
+            <Flame size={14} className="text-primary fill-primary/40" />
             <span>{currentStreak} Day Streak</span>
           </div>
           <span
@@ -196,7 +196,7 @@ export const AestheticWidgets: React.FC<AestheticWidgetsProps> = ({
       >
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-1.5 text-xs font-bold text-white/90">
-            <Target size={13} className="text-amber-400" />
+            <Target size={13} className="text-primary" />
             <span>Active Focus</span>
           </div>
           <span className="text-[10px] text-white/40 group-hover:text-primary transition-colors">

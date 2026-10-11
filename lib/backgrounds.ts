@@ -24,6 +24,34 @@ export interface TenpoTheme {
 export const THEME_PRESETS: TenpoTheme[] = [
   // 1. DEFAULT SOLID THEMES (Clean, Normal, No Loud Gradients)
   {
+    id: 'solid-velvet-plum',
+    name: 'Midnight Plum (#190019)',
+    category: 'solid',
+    type: 'solid',
+    value: '#190019',
+    overlayDefault: 0.0,
+    timerStyle: {
+      textColor: '#FBE4D8',
+      textShadow: '0 4px 30px rgba(43, 18, 76, 0.85)',
+    },
+    badge: 'Palette',
+    description: 'Deep #190019 velvet plum with ivory numerals',
+  },
+  {
+    id: 'solid-mystic-violet',
+    name: 'Royal Twilight (#2B124C)',
+    category: 'solid',
+    type: 'solid',
+    value: '#2B124C',
+    overlayDefault: 0.0,
+    timerStyle: {
+      textColor: '#FBE4D8',
+      textShadow: '0 4px 28px rgba(25, 0, 25, 0.8)',
+    },
+    badge: 'Palette',
+    description: 'Deep mystical twilight purple from theme palette',
+  },
+  {
     id: 'solid-obsidian',
     name: 'Obsidian Black',
     category: 'solid',
@@ -66,7 +94,22 @@ export const THEME_PRESETS: TenpoTheme[] = [
     description: 'Cozy dark parchment solid backdrop',
   },
 
-  // 2. SCENIC MOUNTAIN & ATMOSPHERE THEMES (Exact matches from user screenshots)
+  // 2. SCENIC MOUNTAIN & ATMOSPHERE THEMES
+  {
+    id: 'velvet-twilight',
+    name: 'Velvet Twilight',
+    category: 'scenic',
+    type: 'image',
+    value: '/themes/velvet-twilight.jpg',
+    thumbnail: '/themes/velvet-twilight.jpg',
+    overlayDefault: 0.05,
+    timerStyle: {
+      textColor: '#FBE4D8',
+      textShadow: '0 4px 30px rgba(25, 0, 25, 0.95)',
+    },
+    badge: 'Featured',
+    description: 'Dusk twilight in deep plum, velvet violet & rose quartz',
+  },
   {
     id: 'mount-fuji',
     name: 'Mount Fuji Twilight',

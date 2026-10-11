@@ -403,6 +403,7 @@ export default function Home() {
             onOpenGoalPlanner={() => setGoalPlanOpen(true)}
             onOpenUpgrade={() => setUpgradeModalOpen(true)}
             onOpenThemes={() => setThemeModalOpen(true)}
+            onOpenAuth={() => setAuthModalOpen(true)}
           />
 
           {/* Modals */}

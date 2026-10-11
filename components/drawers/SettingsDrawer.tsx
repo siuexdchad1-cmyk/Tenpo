@@ -23,7 +23,10 @@ import {
   Sparkles,
   Zap,
   ShieldCheck,
+  User,
+  Database,
 } from 'lucide-react';
+import { useAuthStore } from '../../store/authStore';
 
 interface SettingsDrawerProps {
   isOpen: boolean;
@@ -31,6 +34,7 @@ interface SettingsDrawerProps {
   onOpenGoalPlanner?: () => void;
   onOpenUpgrade?: () => void;
   onOpenThemes?: () => void;
+  onOpenAuth?: () => void;
 }
 
 const FONTS: { id: AppFont; name: string }[] = [
@@ -51,7 +55,9 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
   onOpenGoalPlanner,
   onOpenUpgrade,
   onOpenThemes,
+  onOpenAuth,
 }) => {
+  const { user } = useAuthStore();
   const {
     theme,
     font,
@@ -101,6 +107,35 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
   return (
     <Drawer isOpen={isOpen} onClose={onClose} title="Settings & Appearance" side="right" width="max-w-md">
       <div className="flex flex-col gap-6 text-foreground">
+        {/* 0. Account & Cloud Data Hub Tile */}
+        {onOpenAuth && (
+          <div className="p-3.5 rounded-2xl bg-card/60 border border-border flex items-center justify-between gap-3 shadow-md">
+            <div className="flex items-center gap-2.5">
+              <div className="w-9 h-9 rounded-xl bg-primary/20 text-primary border border-primary/30 flex items-center justify-center font-bold text-xs shrink-0">
+                {user ? user.displayName.charAt(0).toUpperCase() : <User size={16} />}
+              </div>
+              <div className="flex flex-col">
+                <span className="text-xs font-bold text-foreground">
+                  {user ? user.displayName : 'Local Guest Account'}
+                </span>
+                <span className="text-[10px] text-foreground/50 font-mono">
+                  {user ? (user.isCloudSynced ? 'Cloud Synced' : 'Local Workspace') : 'Sign in to sync & isolate profiles'}
+                </span>
+              </div>
+            </div>
+
+            <button
+              onClick={() => {
+                onClose();
+                onOpenAuth();
+              }}
+              className="px-3 py-1.5 rounded-xl bg-primary hover:bg-primary-hover active:scale-95 text-primary-foreground text-xs font-semibold shadow-sm transition-all"
+            >
+              {user ? 'Manage' : 'Sign In'}
+            </button>
+          </div>
+        )}
+
         {/* 1. Tenpo Pro & AI Assistant (Secondary Entry Location) */}
         <div className="p-4 rounded-2xl bg-primary/10 border border-primary/25 flex flex-col gap-3 shadow-md">
           <div className="flex items-center justify-between">

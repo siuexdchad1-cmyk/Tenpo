@@ -20,13 +20,17 @@ export type AppFont =
   | 'Playfair Display'
   | 'Poppins';
 
-export type CustomTimerStyleOption = 'frost' | 'dark' | 'white' | 'amber' | 'custom';
+export type CustomTimerStyleOption = 'frost' | 'dark' | 'white' | 'amber' | 'velvet' | 'custom';
 
 export const CUSTOM_STYLE_MAP: Record<CustomTimerStyleOption, { textColor: string; textShadow: string; backdropBlur?: boolean }> = {
   frost: {
     textColor: 'rgba(255, 255, 255, 0.45)',
     textShadow: '0 4px 30px rgba(0, 0, 0, 0.95)',
     backdropBlur: true,
+  },
+  velvet: {
+    textColor: '#FBE4D8',
+    textShadow: '0 4px 30px rgba(25, 0, 25, 0.95)',
   },
   dark: {
     textColor: '#15223a',
@@ -89,10 +93,10 @@ export const useSettingsStore = create<SettingsStoreState>()(
       font: 'Satoshi',
       overlayOpacity: 0.15,
 
-      selectedPresetId: 'mount-fuji', // Scenic Mount Fuji default as requested
+      selectedPresetId: 'velvet-twilight', // Twilight Velvet theme from user palette
       customImageUrl: '',
       customYoutubeUrl: '',
-      customThemeStyle: 'frost',
+      customThemeStyle: 'velvet',
       customTextColor: '#ffffff',
 
       chimeSound: 'singing_bowl',

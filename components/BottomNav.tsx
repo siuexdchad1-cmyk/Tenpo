@@ -161,15 +161,30 @@ export const BottomNav: React.FC<BottomNavProps> = ({
           {/* Account / Cloud Sync Trigger */}
           <button
             onClick={onOpenAuth}
-            className={`h-10 px-3.5 rounded-full inline-flex items-center gap-2 text-xs font-medium leading-none border active:scale-95 transition-[transform,background-color,border-color,color] duration-fast ease-spring outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+            className={`h-10 px-3.5 rounded-full inline-flex items-center gap-2 text-xs font-medium leading-none border active:scale-95 transition-[transform,background-color,border-color,color] duration-fast ease-spring outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer ${
               user
-                ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-300'
+                ? 'bg-primary/20 border-primary/40 text-primary shadow-sm'
                 : 'bg-white/[0.04] hover:bg-white/[0.1] border-white/10 text-foreground/80 hover:text-foreground'
             }`}
-            title={user ? `Signed in as ${user.email}` : 'Sign in to sync across devices'}
+            title={user ? `Signed in as ${user.displayName} (${user.email || 'Local'})` : 'Sign in to sync across devices'}
           >
-            <User size={18} />
-            <span className="hidden sm:inline">{user ? 'Synced' : 'Sign In'}</span>
+            {user ? (
+              <div className="w-5 h-5 rounded-full bg-primary/30 text-primary flex items-center justify-center text-[10px] font-bold border border-primary/50">
+                {user.displayName.charAt(0).toUpperCase()}
+              </div>
+            ) : (
+              <User size={16} />
+            )}
+            <span className="hidden sm:inline font-medium">
+              {user ? user.displayName : 'Account'}
+            </span>
+            {user && (
+              <span
+                className={`w-1.5 h-1.5 rounded-full ${
+                  user.isCloudSynced ? 'bg-emerald-400' : 'bg-primary'
+                } animate-pulse`}
+              />
+            )}
           </button>
         </div>
       </footer>
@@ -246,6 +261,24 @@ export const BottomNav: React.FC<BottomNavProps> = ({
         >
           <Settings size={19} />
           <span className="text-[10px] font-medium leading-none tracking-tight">Settings</span>
+        </button>
+
+        {/* Account Button */}
+        <button
+          onClick={onOpenAuth}
+          className="flex flex-col items-center justify-center gap-1 flex-1 py-1 min-h-[44px] rounded-xl text-foreground/70 hover:text-foreground active:text-primary active:scale-90 active:bg-white/[0.06] transition-[transform,color,background-color] duration-100 ease-out"
+          aria-label={user ? user.displayName : 'Account'}
+        >
+          {user ? (
+            <div className="w-5 h-5 rounded-full bg-primary/25 border border-primary/50 text-primary flex items-center justify-center text-[10px] font-bold">
+              {user.displayName.charAt(0).toUpperCase()}
+            </div>
+          ) : (
+            <User size={19} />
+          )}
+          <span className="text-[10px] font-medium leading-none tracking-tight truncate max-w-[48px]">
+            {user ? user.displayName : 'Account'}
+          </span>
         </button>
       </nav>
     </>

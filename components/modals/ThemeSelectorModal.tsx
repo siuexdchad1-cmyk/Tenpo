@@ -277,6 +277,7 @@ export const ThemeSelectorModal: React.FC<ThemeSelectorModalProps> = ({ isOpen, 
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
                 {(
                   [
+                    { id: 'velvet', label: 'Velvet Ivory', desc: 'Warm peach cream (#FBE4D8)' },
                     { id: 'frost', label: 'Frosted Glass', desc: 'Translucent silver glow' },
                     { id: 'dark', label: 'Deep Silhouette', desc: 'Dusk mountain navy' },
                     { id: 'white', label: 'Pure White', desc: 'Crisp bold illumination' },
