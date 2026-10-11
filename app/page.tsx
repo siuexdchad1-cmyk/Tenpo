@@ -60,6 +60,8 @@ export default function Home() {
     completeCurrentSession,
     activeTaskId,
     completedSessionSignal,
+    rehydrateTimer,
+    pushSessionToDb,
   } = useTimerStore();
 
   const { incrementTaskPomodoro } = useTaskStore();
@@ -74,7 +76,12 @@ export default function Home() {
     setOverlayOpacity,
     getActiveTheme,
   } = useSettingsStore();
-  const { initAuth } = useAuthStore();
+  const {
+    user,
+    initAuth,
+    authModalOpen: globalAuthOpen,
+    setAuthModalOpen: setGlobalAuthOpen,
+  } = useAuthStore();
 
   // Drawers and Modals visibility state
   const [todoOpen, setTodoOpen] = useState(false);
@@ -95,12 +102,14 @@ export default function Home() {
   // Reference for completed session signal to only trigger chime on actual timer completion
   const prevSignalRef = useRef(completedSessionSignal);
 
-  // Initialize Auth & Rank on startup + Greeting
+  // Initialize Auth & Rank on startup + Greeting, then rehydrate timer
   useEffect(() => {
     initAuth();
     initRankOnOpen();
     setGreeting(getTimeGreeting());
-  }, [initAuth, initRankOnOpen]);
+    // Correct timer state after a page refresh (timestamp-delta correction)
+    rehydrateTimer();
+  }, [initAuth, initRankOnOpen, rehydrateTimer]);
 
   const cycleBackground = () => {
     const currentIndex = THEME_PRESETS.findIndex((p) => p.id === selectedPresetId);
@@ -171,8 +180,16 @@ export default function Home() {
       // 3. Record session for rank progression
       const currentSeconds = useTimerStore.getState().focusMinutes * 60;
       recordSessionDuration(currentSeconds);
+
+      // 4. Immediately push the latest completed session to Supabase (no waiting for sync)
+      if (user?.id) {
+        const latestSession = useTimerStore.getState().sessions[0];
+        if (latestSession) {
+          pushSessionToDb(latestSession, user.id);
+        }
+      }
     }
-  }, [completedSessionSignal, chimeSound, activeTaskId, incrementTaskPomodoro, recordSessionDuration]);
+  }, [completedSessionSignal, chimeSound, activeTaskId, incrementTaskPomodoro, recordSessionDuration, user, pushSessionToDb]);
 
   // Global Keyboard Shortcuts (Space, Esc, Ctrl+J / Cmd+J)
   useEffect(() => {
@@ -306,16 +323,20 @@ export default function Home() {
                 {/* Account / Cloud Sync Trigger (Quick access in mobile header) */}
                 <button
                   onClick={() => setAuthModalOpen(true)}
-                  className={`md:hidden h-8 w-8 rounded-full inline-flex items-center justify-center active:scale-95 border transition-[transform,background-color,color] duration-fast ease-spring outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-                    useAuthStore.getState().user
-                      ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
+                  className={`md:hidden h-8 px-2.5 rounded-full inline-flex items-center gap-1.5 active:scale-95 border transition-[transform,background-color,color] duration-fast ease-spring outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                    user
+                      ? 'bg-primary/20 text-primary border-primary/40'
                       : 'bg-white/[0.04] hover:bg-white/[0.1] text-foreground/80 border-white/10'
                   }`}
-                  title={useAuthStore.getState().user ? `Signed in as ${useAuthStore.getState().user?.email}` : 'Sign in to sync'}
+                  title={user ? `Signed in as ${user.displayName}` : 'Sign in to sync'}
                   aria-label="Account and Cloud Sync"
                 >
-                  <span className="relative flex items-center justify-center">
-                    <span className="w-2 h-2 rounded-full" style={{ backgroundColor: useAuthStore.getState().user ? '#10b981' : 'rgba(255,255,255,0.4)' }} />
+                  <span
+                    className="w-1.5 h-1.5 rounded-full"
+                    style={{ backgroundColor: user ? (user.isCloudSynced ? '#10b981' : 'var(--primary)') : 'rgba(255,255,255,0.4)' }}
+                  />
+                  <span className="text-[11px] font-medium max-w-[85px] truncate">
+                    {user ? user.displayName : 'Account'}
                   </span>
                 </button>
               </div>
@@ -401,8 +422,11 @@ export default function Home() {
           />
 
           <AuthModal
-            isOpen={authModalOpen}
-            onClose={() => setAuthModalOpen(false)}
+            isOpen={authModalOpen || globalAuthOpen}
+            onClose={() => {
+              setAuthModalOpen(false);
+              setGlobalAuthOpen(false);
+            }}
           />
 
           <GoalPlanModal

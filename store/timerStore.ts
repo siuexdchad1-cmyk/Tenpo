@@ -1,6 +1,7 @@
 // ==============================================================================
 // TENPO TIMER STORE (Zustand + Persist)
 // Timestamp-delta based, visibility-resistant, localStorage-backed.
+// Persists active timer state so refresh resumes exactly where you left off.
 // ==============================================================================
 
 import { create } from 'zustand';
@@ -16,6 +17,7 @@ import {
 } from '../lib/timer';
 import { SessionLog } from '../lib/types';
 import { audioManager } from '../lib/audio';
+import { supabase } from '../lib/supabaseClient';
 
 export type { SessionLog };
 
@@ -64,9 +66,11 @@ interface TimerStoreState {
   resetTimer: () => void;
   extendTime: (extraSeconds?: number) => void;
   tick: () => void;
+  rehydrateTimer: () => void;
   completeCurrentSession: () => SessionLog | null;
   addSessionLog: (session: SessionLog) => void;
   setSessions: (sessions: SessionLog[]) => void;
+  pushSessionToDb: (session: SessionLog, userId: string) => Promise<void>;
 }
 
 export const useTimerStore = create<TimerStoreState>()(
@@ -398,11 +402,64 @@ export const useTimerStore = create<TimerStoreState>()(
         })),
 
       setSessions: (sessions) => set({ sessions }),
+
+      // Called once on app mount — corrects secondsRemaining using the
+      // persisted targetEndTime so a page refresh resumes the countdown.
+      rehydrateTimer: () => {
+        const { isRunning, mode, targetEndTime, sessionStartTime } = get();
+        if (!isRunning) return;
+
+        const now = Date.now();
+
+        if (mode === 'flow') {
+          if (sessionStartTime) {
+            const elapsed = Math.floor((now - sessionStartTime) / 1000);
+            set({ flowSecondsElapsed: elapsed });
+          }
+          return;
+        }
+
+        // Countdown mode: recalculate remaining seconds from persisted end time
+        if (targetEndTime) {
+          const diff = Math.ceil((targetEndTime - now) / 1000);
+          if (diff <= 0) {
+            // Timer finished while page was closed — complete the session now
+            set({ secondsRemaining: 0 });
+            get().completeCurrentSession();
+          } else {
+            set({ secondsRemaining: diff });
+          }
+        }
+      },
+
+      // Immediately push a single completed session to Supabase without
+      // waiting for the next full syncNow cycle.
+      pushSessionToDb: async (session, userId) => {
+        if (!supabase || !userId) return;
+        try {
+          await supabase.from('sessions').upsert(
+            {
+              id: session.id,
+              user_id: userId,
+              subject_id: session.subjectId || null,
+              task_id: session.taskId || null,
+              mode: session.mode,
+              duration_sec: session.durationSec,
+              started_at: session.startedAt,
+              completed: session.completed,
+            },
+            { onConflict: 'id' }
+          );
+        } catch (err) {
+          console.warn('[TimerStore] Immediate session push failed (will retry on next sync):', err);
+        }
+      },
     }),
     {
-      name: 'tenpo_timer_state_v1',
+      name: 'tenpo_timer_state_v2', // bumped version to clear stale v1 state
       storage: createJSONStorage(() => localStorage),
       partialize: (state) => ({
+        // Config
         selectedPresetId: state.selectedPresetId,
         mode: state.mode,
         phase: state.phase,
@@ -414,6 +471,13 @@ export const useTimerStore = create<TimerStoreState>()(
         activeSubjectId: state.activeSubjectId,
         activeTaskId: state.activeTaskId,
         sessions: state.sessions,
+        // Active running state — persisted so refresh resumes mid-session
+        isRunning: state.isRunning,
+        targetEndTime: state.targetEndTime,
+        sessionStartTime: state.sessionStartTime,
+        flowSecondsElapsed: state.flowSecondsElapsed,
+        breakTotalSeconds: state.breakTotalSeconds,
+        breakStartTime: state.breakStartTime,
       }),
     }
   )
